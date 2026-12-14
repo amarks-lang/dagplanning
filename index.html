@@ -29,6 +29,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 #baan{display:flex;width:calc(var(--W) * 5);height:var(--H);transition:transform .7s cubic-bezier(.65,.05,.25,1)}
 .dia{position:relative;width:var(--W);height:var(--H);flex:none;padding:70px 110px 90px;display:flex;flex-direction:column}
 body.slinger-aan .dia{padding-top:212px}
+body.slinger-aan .dia.raadseldag{--top:212px}
 #sneeuwCanvas{position:absolute;inset:0;width:var(--W);height:var(--H);pointer-events:none;z-index:0}
 #baan{position:relative;z-index:1}
 #slingerCanvas{position:absolute;inset:0;width:var(--W);height:var(--H);pointer-events:none;z-index:5}
@@ -103,6 +104,7 @@ body.slinger-aan .dia{padding-top:212px}
 
 /* ---------- bewerkmodus (binnen het podium) ---------- */
 .bew{display:none}
+body:not(.bewerken) .bew{display:none!important}
 body.bewerken .bew{display:revert}
 body.bewerken .toon{display:none}
 .rij.bewrij{gap:12px;padding:0 16px;flex:none;height:52px;min-height:0;max-height:none}
@@ -127,6 +129,32 @@ body.bewerken .rooster{gap:7px}
 body.bewerken .raadsel .plaat{min-height:100px}
 body.bewerken .raadsel .knoppen.bew{display:flex}
 textarea.bewtekst{width:100%;height:100%;border:2px solid #eadfce;border-radius:16px;padding:14px;font-size:34px;font-weight:600;resize:none;background:#fffdf8}
+/* raadsel als plaat (breinbrekers zijn 4:5 staand, met eigen kop) */
+.raadsel.metplaat{background:transparent;box-shadow:none;padding:0;color:var(--inkt);align-items:center}
+.raadsel.metplaat h3,.raadsel.metplaat .vraagteken{display:none}
+.raadsel.metplaat .plaat{background:transparent;border-radius:0;width:100%;overflow:visible}
+.raadsel.metplaat .plaat img{height:100%;width:auto;max-width:100%;border-radius:26px;box-shadow:0 14px 40px rgba(46,26,16,.22);transform:rotate(1.2deg)}
+.raadsel.metplaat .knoppen{margin-top:18px;justify-content:center}
+.raadsel.metplaat .knoppen:empty,.raadsel.metplaat .knoppen.toon:not(:has(*)){display:none}
+.raadsel.metplaat .pil.licht{background:rgba(46,26,16,.1);color:var(--inkt)}
+.raadsel.metplaat .oplossing{color:var(--roest);background:#fff;border-radius:18px;padding:12px 24px;box-shadow:0 6px 20px rgba(46,26,16,.12)}
+.raadsel.metplaat input{border:2px solid #eadfce}
+/* woensdag: compacte 'nu bezig' zodat het raadsel groot kan */
+/* woensdag: raadsel als hoge kolom rechts, over de volle hoogte */
+.dia.raadseldag{--top:70px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;column-gap:56px}
+.raadseldag .kop{grid-column:1;grid-row:1}
+.raadseldag .inhoud{grid-column:1;grid-row:2}
+.raadseldag .klok{font-size:64px;padding:6px 30px}
+.raadselkolom{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;
+  width:calc((var(--H) - var(--top) - 90px - 96px) * 0.8);min-height:0}
+.raadselkolom .raadsel{flex:1}
+.raadselkolom .raadsel:not(.metplaat){width:100%}
+.raadseldag .rooster{flex:1.5}
+.raadseldag .nukaart{padding:20px 30px;flex:none}
+.raadseldag .nukaart h3{font-size:22px;margin-bottom:6px}
+.raadseldag .nukaart .groot{font-size:40px}
+.raadseldag .nukaart .sub,.raadseldag .nukaart .balk{display:none}
+.raadseldag .nukaart .hierna{font-size:24px;margin-top:6px}
 .raadsel input{border:0;border-radius:12px;padding:10px 14px;font-size:26px;flex:1;color:var(--inkt)}
 
 /* ---------- werkbalk + dialoog (buiten het podium, normale grootte) ---------- */
@@ -432,7 +460,7 @@ function diaHTML(i){
       : `<div class="leeg">Nog geen planning voor ${DAGNAMEN[i].toLowerCase()}.<br>Druk op <b>E</b> om hem in te vullen.</div>`);
 
   const raadsel = i === RAADSELDAG ? `
-    <div class="kaartje raadsel">
+    <div class="kaartje raadsel ${data.raadsel.img ? "metplaat" : ""}">
       <div class="vraagteken">?</div>
       <h3>Raadsel van de week</h3>
       ${data.raadsel.img
@@ -451,13 +479,13 @@ function diaHTML(i){
     </div>` : "";
 
   const notitie = (bewerken || dag.notitie) ? `
-    <div class="kaartje notitie" style="${i===RAADSELDAG ? "flex:0 0 210px" : ""}">
+    <div class="kaartje notitie">
       <h3>Vandaag</h3>
       ${bewerken ? `<textarea class="bewtekst" data-dag="${i}" data-veld="notitie" placeholder="Bijzonderheden, bv. ‘Gymtas mee!’">${esc(dag.notitie)}</textarea>`
                  : `<div class="tekst">${esc(dag.notitie)}</div>`}
     </div>` : "";
 
-  return `<section class="dia" style="--dag:${kleur}">
+  return `<section class="dia ${i === RAADSELDAG ? "raadseldag" : ""}" style="--dag:${kleur}">
     ${blad(kleur, "", "deco")}${blad(LINDE[(i+2)%5], "", "deco2")}
     <div class="kop">
       ${blad(kleur, KORT[i])}
@@ -469,9 +497,10 @@ function diaHTML(i){
       <div class="rooster">${rijen}</div>
       <div class="zij">
         <div class="kaartje nukaart" data-nukaart="${i}" style="display:none"></div>
-        ${raadsel}${notitie}
+        ${notitie}
       </div>
     </div>
+    ${raadsel ? `<div class="raadselkolom">${raadsel}</div>` : ""}
     <div class="strook">${LINDE.map(c => `<i style="background:${c}"></i>`).join("")}</div>
   </section>`;
 }
