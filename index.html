@@ -23,12 +23,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--creme);color:var
   font-family:'Nunito Sans',Arial,sans-serif}
 button,input,textarea,select{font:inherit;color:inherit}
 
-/* ---------- podium 1920x1080, schaalt mee met het scherm ---------- */
-#podium{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center;overflow:hidden;background:var(--creme)}
-#baan{display:flex;width:9600px;height:1080px;transition:transform .7s cubic-bezier(.65,.05,.25,1)}
-.dia{position:relative;width:1920px;height:1080px;flex:none;padding:70px 110px 90px;display:flex;flex-direction:column}
+/* ---------- podium: minstens 1920x1080, rekt mee met de verhouding van het scherm ---------- */
+:root{--W:1920px;--H:1080px}
+#podium{position:absolute;left:50%;top:50%;width:var(--W);height:var(--H);transform-origin:center;overflow:hidden;background:var(--creme)}
+#baan{display:flex;width:calc(var(--W) * 5);height:var(--H);transition:transform .7s cubic-bezier(.65,.05,.25,1)}
+.dia{position:relative;width:var(--W);height:var(--H);flex:none;padding:70px 110px 90px;display:flex;flex-direction:column}
 body.slinger-aan .dia{padding-top:212px}
-#slingerCanvas{position:absolute;inset:0;width:1920px;height:1080px;pointer-events:none;z-index:5}
+#slingerCanvas{position:absolute;inset:0;width:var(--W);height:var(--H);pointer-events:none;z-index:5}
 
 /* kleurstrook + decoratie */
 .strook{position:absolute;left:0;bottom:0;width:100%;height:24px;display:flex}
@@ -464,7 +465,7 @@ function gaNaar(i, zonderAnimatie){
   huidig = (i + 5) % 5;
   const b = $("#baan");
   if (zonderAnimatie){ b.style.transition = "none"; requestAnimationFrame(() => b.style.transition = ""); }
-  b.style.transform = `translateX(${-huidig*1920}px)`;
+  b.style.transform = `translateX(${-huidig*PW}px)`;
   document.querySelectorAll("#dagen button").forEach((x, j) => x.classList.toggle("actief", j === huidig));
   oplossingZichtbaar = false;
 }
@@ -610,9 +611,16 @@ $("#podium").addEventListener("pointerup", e => {
 });
 
 // schalen naar het scherm
-let schaal = 1;
+let schaal = 1, PW = 1920, PH = 1080;
 function pasAan(){
-  schaal = Math.min(innerWidth / 1920, innerHeight / 1080);
+  // podium vult het hele scherm: breder scherm = breder podium, hoger scherm = hoger podium
+  const ar = innerWidth / innerHeight;
+  PW = Math.round(Math.max(1920, 1080 * ar)); PH = Math.round(Math.max(1080, 1920 / ar));
+  document.documentElement.style.setProperty("--W", PW + "px");
+  document.documentElement.style.setProperty("--H", PH + "px");
+  schaal = innerWidth / PW;
+  const b = $("#baan"); b.style.transition = "none"; b.style.transform = `translateX(${-huidig*PW}px)`;
+  requestAnimationFrame(() => b.style.transition = "");
   $("#podium").style.transform = `translate(-50%,-50%) scale(${schaal})`;
   maatCanvas();
 }
@@ -745,19 +753,19 @@ function tekeningenGewijzigd(){
   }
 }
 let res = 1;
-function maatCanvas(){ res = Math.min(2, schaal * (devicePixelRatio || 1)); canvas.width = 1920*res; canvas.height = 1080*res; }
+function maatCanvas(){ res = Math.min(2, schaal * (devicePixelRatio || 1)); canvas.width = PW*res; canvas.height = PH*res; }
 
 const vlokken = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: 1.5 + Math.random()*3, v: .015 + Math.random()*.03 }));
 let verschuiving = 0, vorige = performance.now();
 function frame(nu){
   const dt = Math.min(0.05, (nu - vorige) / 1000); vorige = nu; const t = nu / 1000;
-  ctx.setTransform(res, 0, 0, res, 0, 0); ctx.clearRect(0, 0, 1920, 1080);
+  ctx.setTransform(res, 0, 0, res, 0, 0); ctx.clearRect(0, 0, PW, PH);
   const S = data.slinger;
   if (S.aan && S.sneeuw){
     ctx.fillStyle = "rgba(150,180,210,.45)";
     for (const f of vlokken){
       f.y += f.v*dt; f.x += Math.sin(t + f.r) * 0.0004; if (f.y > 1.02){ f.y = -0.02; f.x = Math.random(); }
-      ctx.beginPath(); ctx.arc(f.x*1920, f.y*1080, f.r, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(f.x*PW, f.y*PH, f.r, 0, 7); ctx.fill();
     }
   }
   if (S.aan) tekenSlinger(t, dt, S);
@@ -766,10 +774,10 @@ function frame(nu){
 function tekenSlinger(t, dt, S){
   const touwY = 22, maxH = 165, stap = 250, doorhang = 26;
   // zonder tekeningen: alleen touw met lampjes
-  const n = Math.max(1, plaatjes.length), lengte = stap * Math.max(n, Math.ceil(1920 / stap) + 1);
+  const n = Math.max(1, plaatjes.length), lengte = stap * Math.max(n, Math.ceil(PW / stap) + 1);
   verschuiving = (verschuiving + S.snelheid*dt) % (stap * n * Math.ceil(lengte / (stap*n)));
   const punten = [];
-  for (let k = Math.floor((verschuiving - stap) / stap); k*stap - verschuiving < 1920 + stap; k++)
+  for (let k = Math.floor((verschuiving - stap) / stap); k*stap - verschuiving < PW + stap; k++)
     punten.push({ x: k*stap - verschuiving + stap/2, k, i: ((k % n) + n) % n });
 
   ctx.strokeStyle = "#7a5a3a"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath();
