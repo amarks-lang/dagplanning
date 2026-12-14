@@ -29,6 +29,8 @@ button,input,textarea,select{font:inherit;color:inherit}
 #baan{display:flex;width:calc(var(--W) * 5);height:var(--H);transition:transform .7s cubic-bezier(.65,.05,.25,1)}
 .dia{position:relative;width:var(--W);height:var(--H);flex:none;padding:70px 110px 90px;display:flex;flex-direction:column}
 body.slinger-aan .dia{padding-top:212px}
+#sneeuwCanvas{position:absolute;inset:0;width:var(--W);height:var(--H);pointer-events:none;z-index:0}
+#baan{position:relative;z-index:1}
 #slingerCanvas{position:absolute;inset:0;width:var(--W);height:var(--H);pointer-events:none;z-index:5}
 
 /* kleurstrook + decoratie */
@@ -159,11 +161,19 @@ dialog::backdrop{background:rgba(46,26,16,.5)}
 .item .mini{display:flex;gap:6px}
 .item .mini button{flex:1;border:0;border-radius:8px;padding:6px;cursor:pointer;background:#f1ece4;font-size:13px}
 .status{font-size:14px;color:var(--zacht)}
+.soortkeuze{display:flex;gap:10px;margin-top:14px}
+.soortkeuze input{display:none}
+.soortkeuze span{display:block;padding:10px 18px;border-radius:999px;background:#ece3d6;cursor:pointer;font-weight:800}
+.soortkeuze input:checked + span{background:var(--inkt);color:#fff}
+.item .plaatje.vlokjes{flex-wrap:wrap;gap:4px;padding:6px;align-content:center}
+.item .plaatje.vlokjes img{max-width:28%;max-height:30%}
+.item .badge{font-size:13px}
 </style>
 </head>
 <body>
 
 <div id="podium">
+  <canvas id="sneeuwCanvas"></canvas>
   <div id="baan"></div>
   <canvas id="slingerCanvas"></canvas>
   <div id="dagen"></div>
@@ -185,7 +195,12 @@ dialog::backdrop{background:rgba(46,26,16,.5)}
 
 <dialog id="tekenDlg"><div class="dlg">
   <div class="rijtje" style="margin-top:0"><h2 style="flex:1">🎄 Kerstslinger</h2><button class="knop licht" id="dlgSluit">Sluiten</button></div>
-  <p class="status">Sleep de scan erin: één PDF met alle kleurplaten (één per pagina) of losse foto's. Het witte papier wordt automatisch weggehaald.</p>
+  <div class="soortkeuze">
+    <label><input type="radio" name="soort" value="slinger" checked><span>🎄 Slinger-tekeningen</span></label>
+    <label><input type="radio" name="soort" value="sneeuw"><span>❄️ Sneeuwvlokken</span></label>
+  </div>
+  <p class="status">Sleep de scan erin: één PDF met alle kleurplaten (één per pagina) of losse foto's. Het witte papier wordt automatisch weggehaald.
+    Bij <b>sneeuwvlokken</b> wordt elke losse vlok op het blad een eigen sneeuwvlok.</p>
   <div id="dropzone" class="dropzone"><b style="font-size:20px">📄 Klik of sleep bestanden hierheen</b><div class="status">PDF, JPG, PNG of telefoonfoto</div></div>
   <input id="bestanden" type="file" accept="image/*,application/pdf" multiple hidden>
   <input id="camera" type="file" accept="image/*" capture="environment" hidden>
@@ -200,7 +215,7 @@ dialog::backdrop{background:rgba(46,26,16,.5)}
       <button class="knop" id="ophangen">🎄 Hang in de slinger</button></div>
     <div id="wachtrij" class="grid"></div>
   </div>
-  <div class="rijtje" style="margin-top:22px"><b style="flex:1">In de slinger (<span id="aantal">0</span>)</b>
+  <div class="rijtje" style="margin-top:22px"><b style="flex:1">In de slinger (<span id="aantal">0</span>) · sneeuwvlokken (<span id="aantalVlok">0</span>)</b>
     <button class="knop rood" id="allesWeg">Slinger leegmaken</button></div>
   <div id="beheerGrid" class="grid"></div>
 </div></dialog>
@@ -655,7 +670,7 @@ function draai(cv){
   const n = document.createElement("canvas"); n.width = cv.height; n.height = cv.width;
   const c = n.getContext("2d"); c.translate(n.width, 0); c.rotate(Math.PI/2); c.drawImage(cv, 0, 0); return n;
 }
-function verwerk(bron, drempel){
+function verwerk(bron, drempel, modus = "slinger"){
   const W = bron.width, H = bron.height, rand = Math.round(Math.min(W, H) * 0.025);
   const w = W - 2*rand, h = H - 2*rand;
   const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
@@ -702,24 +717,63 @@ function verwerk(bron, drempel){
   let over = 0, totaal = 0;
   for (let k = 0; k < w*h; k++){ if (alfa[k]){ totaal++; if (!weg[k]) over++; } }
   const randWeg = over > totaal * 0.05;             // veiligheid: niet alles weggooien als de tekening tot de rand loopt
-  const rijen = new Uint32Array(h), kol = new Uint32Array(w);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
-    const k = y*w + x;
-    if (randWeg && weg[k]) { d[k*4+3] = 0; continue; }
-    if (alfa[k]){ rijen[y]++; kol[x]++; }
-  }
+  if (randWeg) for (let k = 0; k < w*h; k++) if (weg[k]){ d[k*4+3] = 0; alfa[k] = 0; }
   c.putImageData(im, 0, 0);
-  const grens = (arr, len) => { const min = Math.max(2, len*0.004); let a = 0, b = arr.length-1;
-    while (a < b && arr[a] < min) a++; while (b > a && arr[b] < min) b--; return [a, b]; };
-  let [y0, y1] = grens(rijen, w), [x0, x1] = grens(kol, h);
-  const pad = 10; x0 = Math.max(0, x0-pad); y0 = Math.max(0, y0-pad); x1 = Math.min(w-1, x1+pad); y1 = Math.min(h-1, y1+pad);
-  const cw = x1 - x0 + 1, ch = y1 - y0 + 1; if (cw < 20 || ch < 20) return null;
-  const s = Math.min(1, 650 / Math.max(cw, ch));
-  const uit = document.createElement("canvas"); uit.width = Math.round(cw*s); uit.height = Math.round(ch*s);
-  uit.getContext("2d").drawImage(cv, x0, y0, cw, ch, 0, 0, uit.width, uit.height);
-  let url = uit.toDataURL("image/webp", 0.85);
-  if (!url.startsWith("data:image/webp")) url = uit.toDataURL("image/png");
-  return url;
+
+  // 4. Losse stukken zoeken (op een raster van 4x4, zodat streepjes en lijntjes samen één stuk vormen)
+  const G = 4, gw = Math.ceil(w/G), gh = Math.ceil(h/G), cel = new Uint8Array(gw*gh), label = new Int32Array(gw*gh).fill(-1);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (alfa[y*w + x]) cel[((y/G)|0)*gw + ((x/G)|0)] = 1;
+  const stukken = [];
+  for (let k0 = 0; k0 < gw*gh; k0++){
+    if (!cel[k0] || label[k0] >= 0) continue;
+    const st = { n:0, x0:1e9, y0:1e9, x1:-1, y1:-1, id: stukken.length }, q = [k0]; label[k0] = st.id;
+    while (q.length){
+      const k = q.pop(), cx = k % gw, cy = (k / gw) | 0;
+      st.n++; if (cx < st.x0) st.x0 = cx; if (cx > st.x1) st.x1 = cx; if (cy < st.y0) st.y0 = cy; if (cy > st.y1) st.y1 = cy;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){
+        const nx = cx+dx, ny = cy+dy; if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+        const nk = ny*gw + nx; if (cel[nk] && label[nk] < 0){ label[nk] = st.id; q.push(nk); }
+      }
+    }
+    stukken.push(st);
+  }
+  if (!stukken.length) return [];
+  const grootste = stukken.reduce((m, st) => st.n > m.n ? st : m);
+
+  const knip = (houd, x0, y0, x1, y1, max) => {      // houd(stukId) → true/false
+    const pad = 3; x0 = Math.max(0, x0-pad); y0 = Math.max(0, y0-pad); x1 = Math.min(gw-1, x1+pad); y1 = Math.min(gh-1, y1+pad);
+    const px0 = x0*G, py0 = y0*G, cw = Math.min(w, (x1+1)*G) - px0, ch = Math.min(h, (y1+1)*G) - py0;
+    if (cw < 20 || ch < 20) return null;
+    const tmp = document.createElement("canvas"); tmp.width = cw; tmp.height = ch;
+    const tc = tmp.getContext("2d"); const tim = tc.createImageData(cw, ch), td = tim.data;
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++){
+      const sx = px0 + x, sy = py0 + y, k = sy*w + sx, l = label[((sy/G)|0)*gw + ((sx/G)|0)];
+      if (l < 0 || !houd(l)) continue;
+      const i = k*4, o = (y*cw + x)*4; td[o] = d[i]; td[o+1] = d[i+1]; td[o+2] = d[i+2]; td[o+3] = d[i+3];
+    }
+    tc.putImageData(tim, 0, 0);
+    const s = Math.min(1, max / Math.max(cw, ch));
+    const uit = document.createElement("canvas"); uit.width = Math.round(cw*s); uit.height = Math.round(ch*s);
+    uit.getContext("2d").drawImage(tmp, 0, 0, uit.width, uit.height);
+    let url = uit.toDataURL("image/webp", 0.85);
+    if (!url.startsWith("data:image/webp")) url = uit.toDataURL("image/png");
+    return url;
+  };
+
+  if (modus === "sneeuw"){
+    // elke losse vlok wordt een eigen sneeuwvlok
+    return stukken.filter(st => st.n >= grootste.n * 0.08)
+      .sort((p, q) => (p.y0 - q.y0) || (p.x0 - q.x0))
+      .map(st => knip(id => id === st.id, st.x0, st.y0, st.x1, st.y1, 260)).filter(Boolean);
+  }
+  // slinger: de tekening houden, losse krabbels/namen ver van de tekening af weglaten
+  const mx = (grootste.x1 - grootste.x0) * 0.08 + 3, my = (grootste.y1 - grootste.y0) * 0.08 + 3;
+  const houd = new Set(stukken.filter(st => st.n >= grootste.n * 0.15 ||
+    !(st.x1 < grootste.x0 - mx || st.x0 > grootste.x1 + mx || st.y1 < grootste.y0 - my || st.y0 > grootste.y1 + my)).map(st => st.id));
+  let bx0 = 1e9, by0 = 1e9, bx1 = -1, by1 = -1;
+  for (const st of stukken) if (houd.has(st.id)){ bx0 = Math.min(bx0, st.x0); by0 = Math.min(by0, st.y0); bx1 = Math.max(bx1, st.x1); by1 = Math.max(by1, st.y1); }
+  const url = knip(id => houd.has(id), bx0, by0, bx1, by1, 650);
+  return url ? [url] : [];
 }
 
 let wachtrij = [];
@@ -729,7 +783,7 @@ async function voegBestandenToe(files){
     try {
       $("#verwerkStatus").textContent = `Bezig met ${f.name}…`;
       for (const cv of await bestandNaarCanvassen(f)){
-        const url = verwerk(cv, drempel()); if (url) wachtrij.push({ id: nieuwId(), bron: cv, naam: "", url });
+        const urls = verwerk(cv, drempel(), soortKeuze()); if (urls.length) wachtrij.push({ id: nieuwId(), bron: cv, naam: "", urls, soort: soortKeuze() });
       }
     } catch(e){ alert(`Kon ${f.name} niet lezen: ${e.message}`); }
   }
@@ -740,17 +794,18 @@ function toonWachtrij(){
   const g = $("#wachtrij"); g.innerHTML = "";
   wachtrij.forEach((it, i) => {
     const el = document.createElement("div"); el.className = "item";
-    el.innerHTML = `<div class="plaatje"><img src="${it.url}"></div><input placeholder="naam (mag leeg)" value="${esc(it.naam)}">
+    el.innerHTML = `<div class="plaatje ${it.soort === "sneeuw" ? "vlokjes" : ""}">${it.urls.map(u => `<img src="${u}">`).join("")}</div>
+      ${it.soort === "sneeuw" ? `<div class="status">❄️ ${it.urls.length} sneeuwvlokken</div>` : `<input placeholder="naam (mag leeg)" value="${esc(it.naam)}">`}
       <div class="mini"><button data-a="draai">↻ draai</button><button data-a="weg">✕ weg</button></div>`;
-    el.querySelector("input").oninput = e => it.naam = e.target.value;
-    el.querySelector("[data-a=draai]").onclick = () => { it.bron = draai(it.bron); it.url = verwerk(it.bron, drempel()) || it.url; toonWachtrij(); };
+    const inp = el.querySelector("input"); if (inp) inp.oninput = e => it.naam = e.target.value;
+    el.querySelector("[data-a=draai]").onclick = () => { it.bron = draai(it.bron); const u = verwerk(it.bron, drempel(), it.soort); if (u.length) it.urls = u; toonWachtrij(); };
     el.querySelector("[data-a=weg]").onclick = () => { wachtrij.splice(i, 1); toonWachtrij(); };
     g.appendChild(el);
   });
 }
 let schuifTimer;
 $("#drempel").oninput = () => { clearTimeout(schuifTimer); schuifTimer = setTimeout(() => {
-  wachtrij.forEach(it => it.url = verwerk(it.bron, drempel()) || it.url); toonWachtrij(); }, 150); };
+  wachtrij.forEach(it => { const u = verwerk(it.bron, drempel(), it.soort); if (u.length) it.urls = u; }); toonWachtrij(); }, 150); };
 const dz = $("#dropzone");
 dz.onclick = () => $("#bestanden").click();
 $("#bestanden").onchange = e => { voegBestandenToe([...e.target.files]); e.target.value = ""; };
@@ -762,45 +817,62 @@ dz.ondrop = e => { e.preventDefault(); dz.classList.remove("over"); voegBestande
 $("#wisWachtrij").onclick = () => { wachtrij = []; toonWachtrij(); };
 $("#ophangen").onclick = async () => {
   $("#ophangen").disabled = true;
-  try { for (const it of wachtrij) await bewaarTekening(it.id, { img: it.url, naam: it.naam.trim(), t: Date.now() });
+  try { let n = 0;
+        for (const it of wachtrij) for (const u of it.urls)
+          await bewaarTekening(it.id + "_" + (n++), it.soort === "sneeuw" ? { img: u, soort: "sneeuw", t: Date.now() + n } : { img: u, naam: it.naam.trim(), t: Date.now() + n });
         wachtrij = []; toonWachtrij(); $("#tekenDlg").close(); }
   catch(e){ alert("Opslaan mislukt: " + e.message); }
   $("#ophangen").disabled = false;
 };
-$("#allesWeg").onclick = () => { if (confirm("Alle tekeningen uit de slinger halen?")) verwijderAlleTekeningen(); };
+$("#allesWeg").onclick = () => { if (confirm("Alle tekeningen én sneeuwvlokken weghalen?")) verwijderAlleTekeningen(); };
+const soortKeuze = () => document.querySelector('input[name="soort"]:checked')?.value || "slinger";
 
 // ==================================================================
 // 9. KERSTSLINGER — animatie
 // ==================================================================
 const canvas = $("#slingerCanvas"), ctx = canvas.getContext("2d");
-let plaatjes = [];
+const sCanvas = $("#sneeuwCanvas"), sctx = sCanvas.getContext("2d");   // sneeuw valt áchter de kaartjes
+let plaatjes = [], vlokPlaatjes = [];
 function tekeningenGewijzigd(){
   const items = Object.entries(tekeningen).sort((a,b) => a[1].t - b[1].t);
-  plaatjes = items.map(([, it], i) => { const img = new Image(); img.src = it.img; return { img, naam: it.naam, fase: i*1.7 }; });
-  $("#aantal").textContent = items.length;
+  plaatjes = items.filter(([, it]) => it.soort !== "sneeuw")
+    .map(([, it], i) => { const img = new Image(); img.src = it.img; return { img, naam: it.naam, fase: i*1.7 }; });
+  vlokPlaatjes = items.filter(([, it]) => it.soort === "sneeuw").map(([, it]) => { const img = new Image(); img.src = it.img; return img; });
+  $("#aantal").textContent = plaatjes.length; $("#aantalVlok").textContent = vlokPlaatjes.length;
   const g = $("#beheerGrid"); g.innerHTML = "";
   for (const [id, it] of items){
     const el = document.createElement("div"); el.className = "item";
-    el.innerHTML = `<div class="plaatje"><img src="${it.img}"></div><div>${esc(it.naam) || "&nbsp;"}</div><div class="mini"><button>✕ uit de slinger</button></div>`;
+    el.innerHTML = `<div class="plaatje"><img src="${it.img}"></div><div class="badge">${it.soort === "sneeuw" ? "❄️ sneeuwvlok" : (esc(it.naam) || "&nbsp;")}</div><div class="mini"><button>✕ weg</button></div>`;
     el.querySelector("button").onclick = () => verwijderTekening(id);
     g.appendChild(el);
   }
 }
 let res = 1;
-function maatCanvas(){ res = Math.min(2, schaal * (devicePixelRatio || 1)); canvas.width = PW*res; canvas.height = PH*res; }
+function maatCanvas(){ res = Math.min(2, schaal * (devicePixelRatio || 1)); canvas.width = PW*res; canvas.height = PH*res; sCanvas.width = PW*res; sCanvas.height = PH*res; }
 
 const vlokken = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: 1.5 + Math.random()*3, v: .015 + Math.random()*.03 }));
 let verschuiving = 0, vorige = performance.now();
 function frame(nu){
   const dt = Math.min(0.05, (nu - vorige) / 1000); vorige = nu; const t = nu / 1000;
   ctx.setTransform(res, 0, 0, res, 0, 0); ctx.clearRect(0, 0, PW, PH);
+  sctx.setTransform(res, 0, 0, res, 0, 0); sctx.clearRect(0, 0, PW, PH);
   const S = data.slinger;
   if (S.aan && S.sneeuw){
-    ctx.fillStyle = "rgba(150,180,210,.45)";
-    for (const f of vlokken){
-      f.y += f.v*dt; f.x += Math.sin(t + f.r) * 0.0004; if (f.y > 1.02){ f.y = -0.02; f.x = Math.random(); }
-      ctx.beginPath(); ctx.arc(f.x*PW, f.y*PH, f.r, 0, 7); ctx.fill();
-    }
+    const klaar = vlokPlaatjes.filter(im => im.complete && im.naturalWidth);
+    sctx.fillStyle = "rgba(150,180,210,.45)";
+    vlokken.forEach((f, n) => {
+      const getekend = klaar.length && n < 24;          // 30 getekende vlokken, de rest blijven stipjes
+      const v = getekend ? f.v * 0.7 : f.v;
+      f.y += v*dt; f.x += Math.sin(t*0.7 + f.r*3) * 0.0004; if (f.y > 1.08){ f.y = -0.08; f.x = Math.random(); }
+      if (getekend){
+        const im = klaar[n % klaar.length], g = 34 + f.r * 13, sc = g / Math.max(im.naturalWidth, im.naturalHeight);
+        sctx.save(); sctx.translate(f.x*PW, f.y*PH); sctx.rotate(t * (0.15 + f.r*0.05) * (n % 2 ? 1 : -1) + n);
+        sctx.globalAlpha = 0.9; sctx.drawImage(im, -im.naturalWidth*sc/2, -im.naturalHeight*sc/2, im.naturalWidth*sc, im.naturalHeight*sc);
+        sctx.restore();
+      } else if (!klaar.length || n % 3 === 0){
+        sctx.beginPath(); sctx.arc(f.x*PW, f.y*PH, f.r, 0, 7); sctx.fill();
+      }
+    });
   }
   if (S.aan) tekenSlinger(t, dt, S);
   requestAnimationFrame(frame);
