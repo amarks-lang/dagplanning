@@ -661,18 +661,52 @@ function verwerk(bron, drempel){
   const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
   const c = cv.getContext("2d", { willReadFrequently:true }); c.drawImage(bron, -rand, -rand);
   const im = c.getImageData(0, 0, w, h), d = im.data;
-  const hist = new Uint32Array(256);
-  for (let i = 0; i < d.length; i += 16) hist[(d[i]*.3 + d[i+1]*.59 + d[i+2]*.11) | 0]++;
-  let tot = hist.reduce((a,b) => a+b, 0), som = 0, papier = 255;
-  for (let v = 0; v < 256; v++){ som += hist[v]; if (som >= tot*0.92){ papier = Math.max(v, 60); break; } }
+  // 1. Papierkleur per plek schatten (vangt schaduw/verloop bij telefoonfoto's op):
+  //    helderheid per blok van 8x8, grote max-filter, dan zacht maken.
+  const B = 8, w2 = Math.ceil(w/B), h2 = Math.ceil(h/B), blok = new Float32Array(w2*h2);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    const i = (y*w + x)*4, l = d[i]*.3 + d[i+1]*.59 + d[i+2]*.11, k = ((y/B)|0)*w2 + ((x/B)|0);
+    if (l > blok[k]) blok[k] = l;
+  }
+  const R = Math.max(2, Math.round(Math.max(w2, h2) * 0.18));
+  const maxLijn = (src, len, stap, n, r) => { const uit = new Float32Array(src.length);
+    for (let j = 0; j < n; j++){ const basis = (stap === 1 ? j*len : j);
+      for (let t = 0; t < len; t++){ let m = 0;
+        for (let q = Math.max(0, t-r); q <= Math.min(len-1, t+r); q++){ const v = src[basis + q*stap]; if (v > m) m = v; }
+        uit[basis + t*stap] = m; } }
+    return uit; };
+  let pap = maxLijn(blok, w2, 1, h2, R); pap = maxLijn(pap, h2, w2, w2, R);
+  const papier = (x, y) => {                       // bilineair uit het blokkenraster
+    const fx = Math.min(w2-1.001, Math.max(0, x/B - .5)), fy = Math.min(h2-1.001, Math.max(0, y/B - .5));
+    const x0 = fx|0, y0 = fy|0, tx = fx-x0, ty = fy-y0, k = y0*w2 + x0;
+    const v = pap[k]*(1-tx)*(1-ty) + pap[k+1]*tx*(1-ty) + pap[k+w2]*(1-tx)*ty + pap[k+w2+1]*tx*ty;
+    return Math.max(60, v);
+  };
+  // 2. Normaliseren en alfa bepalen
+  const alfa = new Uint8Array(w*h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    const i = (y*w + x)*4, p = papier(x, y);
+    const r = Math.min(255, d[i]*255/p), g = Math.min(255, d[i+1]*255/p), b = Math.min(255, d[i+2]*255/p);
+    const lum = (r*.3 + g*.59 + b*.11) / 255, sat = (Math.max(r,g,b) - Math.min(r,g,b)) / 255;
+    const a = Math.max(0, Math.min(1, (drempel - lum) / 0.10 + Math.max(0, sat - 0.06) * 2.4));
+    d[i] = r; d[i+1] = g; d[i+2] = b; d[i+3] = a*255; alfa[y*w + x] = a > 0.4 ? 1 : 0;
+  }
+  // 3. Alles wat vanaf de rand aan elkaar vastzit weghalen (tafel, papierrand, scannerschaduw).
+  //    Een kleurplaat heeft een witte marge, dus de tekening zelf raakt de rand niet.
+  const weg = new Uint8Array(w*h), stapel = [];
+  const duw = k => { if (alfa[k] && !weg[k]){ weg[k] = 1; stapel.push(k); } };
+  for (let x = 0; x < w; x++){ duw(x); duw((h-1)*w + x); }
+  for (let y = 0; y < h; y++){ duw(y*w); duw(y*w + w-1); }
+  while (stapel.length){ const k = stapel.pop(), x = k % w;
+    if (x > 0) duw(k-1); if (x < w-1) duw(k+1); if (k >= w) duw(k-w); if (k < w*(h-1)) duw(k+w); }
+  let over = 0, totaal = 0;
+  for (let k = 0; k < w*h; k++){ if (alfa[k]){ totaal++; if (!weg[k]) over++; } }
+  const randWeg = over > totaal * 0.05;             // veiligheid: niet alles weggooien als de tekening tot de rand loopt
   const rijen = new Uint32Array(h), kol = new Uint32Array(w);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
-    const i = (y*w + x)*4;
-    const r = Math.min(255, d[i]*255/papier), g = Math.min(255, d[i+1]*255/papier), b = Math.min(255, d[i+2]*255/papier);
-    const lum = (r*.3 + g*.59 + b*.11) / 255, sat = (Math.max(r,g,b) - Math.min(r,g,b)) / 255;
-    const a = Math.max(0, Math.min(1, (drempel - lum) / 0.10 + sat * 2.2));
-    d[i] = r; d[i+1] = g; d[i+2] = b; d[i+3] = a*255;
-    if (a > 0.4){ rijen[y]++; kol[x]++; }
+    const k = y*w + x;
+    if (randWeg && weg[k]) { d[k*4+3] = 0; continue; }
+    if (alfa[k]){ rijen[y]++; kol[x]++; }
   }
   c.putImageData(im, 0, 0);
   const grens = (arr, len) => { const min = Math.max(2, len*0.004); let a = 0, b = arr.length-1;
