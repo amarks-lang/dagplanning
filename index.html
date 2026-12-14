@@ -132,7 +132,12 @@ textarea.bewtekst{width:100%;height:100%;border:2px solid #eadfce;border-radius:
 /* raadsel als plaat (breinbrekers zijn 4:5 staand, met eigen kop) */
 .raadsel.metplaat{background:transparent;box-shadow:none;padding:0;color:var(--inkt);align-items:center}
 .raadsel.metplaat h3,.raadsel.metplaat .vraagteken{display:none}
-.raadsel.metplaat .plaat{background:transparent;border-radius:0;width:100%;overflow:visible}
+.raadsel.metplaat .plaat{background:transparent;border-radius:0;width:100%;overflow:visible;position:relative}
+.oplossingkaart{position:absolute;left:6%;right:6%;bottom:8%;background:#fff;border-radius:22px;padding:22px 28px;
+  box-shadow:0 12px 36px rgba(46,26,16,.3);border:4px solid var(--geel);cursor:pointer;animation:op .35s ease-out}
+.oplossingkaart .kort{font-size:34px;font-weight:900;color:var(--roest);line-height:1.2}
+.oplossingkaart .uitleg{font-size:21px;font-weight:600;color:var(--inkt);margin-top:10px;line-height:1.35}
+@keyframes op{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}
 .raadsel.metplaat .plaat img{height:100%;width:auto;max-width:100%;border-radius:26px;box-shadow:0 14px 40px rgba(46,26,16,.22);transform:rotate(1.2deg)}
 .raadsel.metplaat .knoppen{margin-top:18px;justify-content:center}
 .raadsel.metplaat .knoppen:empty,.raadsel.metplaat .knoppen.toon:not(:has(*)){display:none}
@@ -189,6 +194,13 @@ dialog::backdrop{background:rgba(46,26,16,.5)}
 .item .mini{display:flex;gap:6px}
 .item .mini button{flex:1;border:0;border-radius:8px;padding:6px;cursor:pointer;background:#f1ece4;font-size:13px}
 .status{font-size:14px;color:var(--zacht)}
+.raadselgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.rkaart{position:relative;border:0;padding:0;background:none;cursor:pointer;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.12);transition:transform .15s}
+.rkaart:hover{transform:scale(1.04)}
+.rkaart img{width:100%;display:block;aspect-ratio:4/5}
+.rkaart.gebruikt img{opacity:.45}
+.rkaart.gebruikt::after{content:"✓";position:absolute;top:8px;right:8px;background:var(--groen);color:#fff;font-weight:900;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center}
+.rkaart.huidig{outline:4px solid var(--oranje)}
 .soortkeuze{display:flex;gap:10px;margin-top:14px}
 .soortkeuze input{display:none}
 .soortkeuze span{display:block;padding:10px 18px;border-radius:999px;background:#ece3d6;cursor:pointer;font-weight:800}
@@ -221,8 +233,19 @@ dialog::backdrop{background:rgba(46,26,16,.5)}
 <div id="login"></div>
 <input type="file" id="raadselBestand" accept="image/*" hidden>
 
+<dialog id="raadselDlg"><div class="dlg">
+  <div class="rijtje" style="margin-top:0"><h2 style="flex:1">📚 Raadsel van de week</h2><button class="knop licht" id="raadselSluit">Sluiten</button></div>
+  <div class="soortkeuze" id="raadselFilter">
+    <label><input type="radio" name="rsoort" value="breinbreker" checked><span>🧠 Breinbrekers</span></label>
+    <label><input type="radio" name="rsoort" value="droedel"><span>✏️ Droedels</span></label>
+    <label><input type="radio" name="rsoort" value="extra"><span>⭐ Extra</span></label>
+  </div>
+  <p class="status">✓ = al eens gebruikt. Het antwoord wordt automatisch ingevuld.</p>
+  <div id="raadselGrid" class="grid raadselgrid"></div>
+</div></dialog>
 <dialog id="tekenDlg"><div class="dlg">
   <div class="rijtje" style="margin-top:0"><h2 style="flex:1">🎄 Kerstslinger</h2><button class="knop licht" id="dlgSluit">Sluiten</button></div>
+  <p class="status" id="repoStatus"></p>
   <div class="soortkeuze">
     <label><input type="radio" name="soort" value="slinger" checked><span>🎄 Slinger-tekeningen</span></label>
     <label><input type="radio" name="soort" value="sneeuw"><span>❄️ Sneeuwvlokken</span></label>
@@ -346,17 +369,129 @@ function bewaarTekeningenLokaal(){
   try { localStorage.setItem("kerstslinger", JSON.stringify(tekeningen)); }
   catch(e){ alert("De browser-opslag is vol. Vul de Firebase-config in voor de hele klas."); }
 }
-async function bewaarTekening(id, item){
-  if (fb) return fb.db.set(fb.db.ref(fb.d, `${PAD_TEKENINGEN}/${id}`), item);
-  tekeningen[id] = item; bewaarTekeningenLokaal(); tekeningenGewijzigd();
+// ------------------------------------------------------------------
+// Tekeningen in de GitHub-repo (map tekeningen/ + tekeningen.json).
+// Lezen gaat via GitHub Pages (iedereen), schrijven met een token dat
+// alleen in deze browser staat. Zonder token: alleen op dit apparaat.
+// ------------------------------------------------------------------
+const REPO = "amarks-lang/dagplanning", TAK = "main", MANIFEST = "tekeningen/tekeningen.json";
+const ghToken = () => { try { return localStorage.getItem("gh-token") || ""; } catch(e){ return ""; } };
+let repoBijgewerkt = 0;                  // tijdstempel van de laatste versie die wij kennen
+async function gh(pad, opties = {}){
+  const r = await fetch(`https://api.github.com/repos/${REPO}${pad}`, { ...opties,
+    headers: { "Authorization": `Bearer ${ghToken()}`, "Accept": "application/vnd.github+json", ...(opties.headers || {}) } });
+  if (!r.ok && !(opties.mag404 && r.status === 404)) throw new Error(`GitHub ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  return r;
+}
+async function leesManifestViaApi(){
+  const r = await gh(`/contents/${MANIFEST}?ref=${TAK}`, { headers: { Accept: "application/vnd.github.raw+json" }, mag404: true });
+  return r.status === 404 ? { bijgewerkt: 0, tekeningen: [] } : await r.json();
+}
+// één commit met meerdere bestanden: [{pad, base64}] toevoegen, [{pad, weg:true}] verwijderen
+async function ghCommit(bestanden, bericht){
+  const ref = await (await gh(`/git/ref/heads/${TAK}`)).json();
+  const basis = await (await gh(`/git/commits/${ref.object.sha}`)).json();
+  const boom = [];
+  for (const f of bestanden){
+    if (f.weg){ boom.push({ path: f.pad, mode: "100644", type: "blob", sha: null }); continue; }
+    const blob = await (await gh(`/git/blobs`, { method: "POST", body: JSON.stringify({ content: f.base64, encoding: "base64" }) })).json();
+    boom.push({ path: f.pad, mode: "100644", type: "blob", sha: blob.sha });
+  }
+  const tree = await (await gh(`/git/trees`, { method: "POST", body: JSON.stringify({ base_tree: basis.tree.sha, tree: boom }) })).json();
+  const commit = await (await gh(`/git/commits`, { method: "POST", body: JSON.stringify({ message: bericht, tree: tree.sha, parents: [ref.object.sha] }) })).json();
+  await gh(`/git/refs/heads/${TAK}`, { method: "PATCH", body: JSON.stringify({ sha: commit.sha }) });
+}
+const naarBase64 = tekst => btoa(unescape(encodeURIComponent(tekst)));
+function manifestNaarTekeningen(m, extra = {}){
+  const uit = {};
+  for (const t of (m.tekeningen || [])) uit[t.id] = { img: extra[t.id] || t.bestand, naam: t.naam || "", soort: t.soort || "slinger", t: t.t, bestand: t.bestand };
+  return uit;
+}
+// wijzig(manifest) past de lijst aan en geeft {nieuw:[{pad,base64}], weg:[pad]} terug
+async function repoWijzig(wijzig, bericht, extra){
+  const m = await leesManifestViaApi();
+  const { nieuw = [], weg = [] } = wijzig(m) || {};
+  m.bijgewerkt = Date.now();
+  await ghCommit([...nieuw, ...weg.map(pad => ({ pad, weg: true })),
+    { pad: MANIFEST, base64: naarBase64(JSON.stringify(m, null, 1)) }], bericht);
+  repoBijgewerkt = m.bijgewerkt;
+  try { localStorage.setItem("kerstslinger-repo", JSON.stringify(m)); } catch(e){}
+  tekeningen = manifestNaarTekeningen(m, { ...vers, ...(extra || {}) });
+  tekeningenGewijzigd();
+}
+const vers = {};                         // net geüploade plaatjes (dataURL) tot GitHub Pages bijgewerkt is
+async function laadTekeningenUitRepo(){
+  try {
+    const r = await fetch(`${MANIFEST}?v=${Date.now()}`, { cache: "no-store" });
+    if (!r.ok) throw 0;
+    const m = await r.json();
+    if ((m.bijgewerkt || 0) < repoBijgewerkt) return;   // Pages loopt nog achter op onze eigen upload
+    repoBijgewerkt = m.bijgewerkt || 0;
+    tekeningen = manifestNaarTekeningen(m, vers); tekeningenGewijzigd();
+    repoModus = true;
+  } catch(e){ /* geen Pages (bv. lokaal bestand): blijf bij wat er is */ }
+}
+let repoModus = false;
+const magRepoSchrijven = () => !fb && !!ghToken();
+
+async function bewaarTekeningen(items){            // items: [{id, img(dataURL), naam, soort}]
+  if (fb){ for (const it of items) await fb.db.set(fb.db.ref(fb.d, `${PAD_TEKENINGEN}/${it.id}`), { img: it.img, naam: it.naam, soort: it.soort, t: Date.now() }); return; }
+  if (magRepoSchrijven()){
+    const nieuw = [], extra = {};
+    for (const it of items){
+      const ext = it.img.startsWith("data:image/webp") ? "webp" : "png", pad = `tekeningen/${it.id}.${ext}`;
+      nieuw.push({ pad, base64: it.img.split(",")[1] }); vers[it.id] = it.img; extra[it.id] = it.img;
+    }
+    return repoWijzig(m => {
+      items.forEach((it, n) => m.tekeningen.push({ id: it.id, bestand: nieuw[n].pad, soort: it.soort, naam: it.naam || "", t: Date.now() + n }));
+      return { nieuw };
+    }, `Kerstslinger: ${items.length} ${items[0]?.soort === "sneeuw" ? "sneeuwvlok(ken)" : "tekening(en)"} toegevoegd`, extra);
+  }
+  for (const it of items) tekeningen[it.id] = { img: it.img, naam: it.naam, soort: it.soort, t: Date.now() };
+  bewaarTekeningenLokaal(); tekeningenGewijzigd();
 }
 async function verwijderTekening(id){
   if (fb) return fb.db.remove(fb.db.ref(fb.d, `${PAD_TEKENINGEN}/${id}`));
+  if (magRepoSchrijven()) return repoWijzig(m => {
+    const t = m.tekeningen.find(x => x.id === id); m.tekeningen = m.tekeningen.filter(x => x.id !== id);
+    return { weg: t ? [t.bestand] : [] };
+  }, "Kerstslinger: tekening weggehaald");
+  if (repoModus){ alert("Koppel eerst GitHub (🔑) om tekeningen uit de repo weg te halen."); return; }
   delete tekeningen[id]; bewaarTekeningenLokaal(); tekeningenGewijzigd();
 }
 async function verwijderAlleTekeningen(){
   if (fb) return fb.db.remove(fb.db.ref(fb.d, PAD_TEKENINGEN));
+  if (magRepoSchrijven()) return repoWijzig(m => { const weg = m.tekeningen.map(x => x.bestand); m.tekeningen = []; return { weg }; },
+    "Kerstslinger leeggemaakt");
+  if (repoModus){ alert("Koppel eerst GitHub (🔑) om de slinger in de repo leeg te maken."); return; }
   tekeningen = {}; bewaarTekeningenLokaal(); tekeningenGewijzigd();
+}
+function toonRepoStatus(){
+  const el = $("#repoStatus"); if (!el) return;
+  el.innerHTML = fb ? "Opslag: Firebase"
+    : ghToken() ? `✅ Gekoppeld aan GitHub: tekeningen gaan naar <b>${REPO}</b>. Andere schermen zien ze na ± 1 minuut. <button class="knop licht" id="ontkoppel">ontkoppelen</button>
+        ${Object.keys(laadLokaal("kerstslinger") || {}).length ? `<br><button class="knop" id="naarRepo">⬆️ ${Object.keys(laadLokaal("kerstslinger")).length} tekening(en) van dit apparaat naar de repo</button>` : ""}`
+    : `⚠️ Niet gekoppeld aan GitHub: nieuwe tekeningen blijven alleen in deze browser. <button class="knop" id="koppel">🔑 Koppelen</button>`;
+  $("#koppel")?.addEventListener("click", koppelGitHub);
+  $("#naarRepo")?.addEventListener("click", async () => {
+    const lokaal = laadLokaal("kerstslinger") || {};
+    $("#naarRepo").disabled = true; $("#naarRepo").textContent = "Bezig…";
+    try {
+      await bewaarTekeningen(Object.entries(lokaal).map(([id, it]) => ({ id: id.replace(/[^a-z0-9_]/gi, ""), img: it.img, naam: it.naam || "", soort: it.soort || "slinger" })));
+      localStorage.removeItem("kerstslinger"); toonRepoStatus();
+    } catch(e){ alert("Uploaden mislukt: " + e.message); $("#naarRepo").disabled = false; }
+  });
+  $("#ontkoppel")?.addEventListener("click", () => { if (confirm("Token uit deze browser verwijderen?")){ localStorage.removeItem("gh-token"); toonRepoStatus(); } });
+}
+async function koppelGitHub(){
+  const t = prompt("Plak je GitHub-token (fine-grained, alleen repo ‘dagplanning’, Contents: Read and write).\nHet wordt alleen in deze browser bewaard.");
+  if (!t) return;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}`, { headers: { Authorization: `Bearer ${t.trim()}` } });
+    const j = await r.json();
+    if (!r.ok || !j.permissions?.push) throw new Error(r.ok ? "dit token mag niet schrijven" : `GitHub ${r.status}`);
+    localStorage.setItem("gh-token", t.trim()); toonRepoStatus(); alert("Gekoppeld! Nieuwe tekeningen worden nu in de repo gezet.");
+  } catch(e){ alert("Koppelen lukte niet: " + e.message); }
 }
 async function startFirebase(){
   if (!FIREBASE_CONFIG) return;
@@ -464,15 +599,20 @@ function diaHTML(i){
       <div class="vraagteken">?</div>
       <h3>Raadsel van de week</h3>
       ${data.raadsel.img
-        ? `<div class="plaat" data-actie="zoom"><img src="${data.raadsel.img}" alt="Raadsel"></div>`
+        ? `<div class="plaat" data-actie="zoom"><img src="${data.raadsel.img}" alt="Raadsel">
+             ${oplossingZichtbaar && data.raadsel.oplossing ? (() => { const o = data.raadsel.oplossing, p = o.search(/[.!?](\s|$)/);
+               const kort = p > 0 ? o.slice(0, p + 1) : o, rest = p > 0 ? o.slice(p + 1).trim() : "";
+               return `<div class="oplossingkaart" data-actie="oplossingDicht"><div class="kort">💡 ${esc(kort)}</div>${rest ? `<div class="uitleg">${esc(rest)}</div>` : ""}</div>`; })() : ""}
+           </div>`
         : `<div class="plaat geen">${bewerken ? "Klik op ‘Plaatje kiezen’ of plak een plaatje met Ctrl+V" : "Hier komt het raadsel van de week"}</div>`}
       <div class="knoppen toon">
         ${data.raadsel.oplossing ? (oplossingZichtbaar
-          ? `<span class="oplossing">💡 ${esc(data.raadsel.oplossing)}</span>`
+          ? `<button class="pil licht" data-actie="oplossingDicht">Verberg oplossing</button>`
           : `<button class="pil" data-actie="oplossing">💡 Oplossing</button>`) : ""}
       </div>
       <div class="knoppen bew">
-        <button class="pil" data-actie="raadselKies">🖼️ Plaatje kiezen</button>
+        <button class="pil" data-actie="raadselLijst">📚 Raadsel kiezen</button>
+        <button class="pil licht" data-actie="raadselKies" title="eigen plaatje">🖼️</button>
         ${data.raadsel.img ? `<button class="pil licht" data-actie="raadselWeg">✕</button>` : ""}
         <input data-veld="oplossing" value="${esc(data.raadsel.oplossing)}" placeholder="oplossing (mag leeg)">
       </div>
@@ -573,8 +713,31 @@ function volledig(){ document.fullscreenElement ? document.exitFullscreen() : do
 $("#wSlinger").onchange = e => { data.slinger.aan = e.target.checked; document.body.classList.toggle("slinger-aan", data.slinger.aan); bewaarPlanning(); };
 $("#wSneeuw").onchange = e => { data.slinger.sneeuw = e.target.checked; bewaarPlanning(); };
 $("#wSnelheid").oninput = e => { data.slinger.snelheid = +e.target.value; bewaarPlanning(); };
-$("#wTekeningen").onclick = () => $("#tekenDlg").showModal();
+$("#wTekeningen").onclick = () => { toonRepoStatus(); $("#tekenDlg").showModal(); };
 $("#dlgSluit").onclick = () => $("#tekenDlg").close();
+$("#raadselSluit").onclick = () => $("#raadselDlg").close();
+let raadselLijst = null;
+async function openRaadselKiezer(){
+  if (!raadselLijst){
+    try { raadselLijst = await (await fetch("raadsels/raadsels.json")).json(); }
+    catch(e){ alert("De raadsels konden niet geladen worden. Open de dagplanning via de GitHub Pages-link."); return; }
+  }
+  toonRaadsels(); $("#raadselDlg").showModal();
+}
+function toonRaadsels(){
+  const soort = document.querySelector('input[name="rsoort"]:checked').value, gebruikt = new Set(data.raadselsGebruikt || []);
+  $("#raadselGrid").innerHTML = raadselLijst.filter(r => r.soort === soort).map(r =>
+    `<button class="rkaart ${gebruikt.has(r.id) ? "gebruikt" : ""} ${data.raadsel.id === r.id ? "huidig" : ""}" data-r="${r.id}" title="${esc(r.titel)}">
+       <img loading="lazy" src="raadsels/klein/${r.id}.webp" alt="${esc(r.titel)}"></button>`).join("");
+}
+$("#raadselFilter").onchange = toonRaadsels;
+$("#raadselGrid").onclick = e => {
+  const k = e.target.closest("[data-r]"); if (!k) return;
+  const r = raadselLijst.find(x => x.id === k.dataset.r);
+  data.raadsel = { img: `raadsels/${r.id}.webp`, oplossing: r.antwoord, id: r.id };
+  data.raadselsGebruikt = [...new Set([...(data.raadselsGebruikt || []), r.id])];
+  bewaarPlanning(true); $("#raadselDlg").close(); tekenAlles();
+};
 
 $("#podium").addEventListener("input", e => {
   const el = e.target, v = el.dataset.veld; if (!v) return;
@@ -605,8 +768,10 @@ $("#podium").addEventListener("click", e => {
   else if (a === "omhoog" && n > 0) [lijst[n-1], lijst[n]] = [lijst[n], lijst[n-1]];
   else if (a === "omlaag" && n < lijst.length-1) [lijst[n+1], lijst[n]] = [lijst[n], lijst[n+1]];
   else if (a === "oplossing"){ oplossingZichtbaar = true; return tekenAlles(); }
+  else if (a === "oplossingDicht"){ e.stopPropagation(); oplossingZichtbaar = false; return tekenAlles(); }
   else if (a === "zoom" && !bewerken){ $("#zoom img").src = data.raadsel.img; $("#zoom").classList.add("open"); return; }
   else if (a === "raadselKies") return $("#raadselBestand").click();
+  else if (a === "raadselLijst") return openRaadselKiezer();
   else if (a === "raadselWeg"){ data.raadsel.img = ""; }
   else return;
   bewaarPlanning(); tekenAlles();
@@ -644,7 +809,7 @@ document.addEventListener("keydown", e => {
   else if (/^[1-5]$/.test(e.key)) gaNaar(+e.key - 1);
   else if (e.key.toLowerCase() === "e") zetBewerken(!bewerken);
   else if (e.key.toLowerCase() === "f") volledig();
-  else if (e.key.toLowerCase() === "t") $("#tekenDlg").showModal();
+  else if (e.key.toLowerCase() === "t"){ toonRepoStatus(); $("#tekenDlg").showModal(); }
 });
 // vegen op het digibord
 let veegX = null, veegd = false;
@@ -846,12 +1011,14 @@ dz.ondrop = e => { e.preventDefault(); dz.classList.remove("over"); voegBestande
 $("#wisWachtrij").onclick = () => { wachtrij = []; toonWachtrij(); };
 $("#ophangen").onclick = async () => {
   $("#ophangen").disabled = true;
-  try { let n = 0;
+  $("#ophangen").textContent = "Bezig met opslaan…";
+  try { let n = 0; const items = [];
         for (const it of wachtrij) for (const u of it.urls)
-          await bewaarTekening(it.id + "_" + (n++), it.soort === "sneeuw" ? { img: u, soort: "sneeuw", t: Date.now() + n } : { img: u, naam: it.naam.trim(), t: Date.now() + n });
+          items.push({ id: it.id + "_" + (n++), img: u, soort: it.soort, naam: it.soort === "sneeuw" ? "" : it.naam.trim() });
+        await bewaarTekeningen(items);
         wachtrij = []; toonWachtrij(); $("#tekenDlg").close(); }
   catch(e){ alert("Opslaan mislukt: " + e.message); }
-  $("#ophangen").disabled = false;
+  $("#ophangen").disabled = false; $("#ophangen").textContent = "🎄 Hang in de slinger";
 };
 $("#allesWeg").onclick = () => { if (confirm("Alle tekeningen én sneeuwvlokken weghalen?")) verwijderAlleTekeningen(); };
 const soortKeuze = () => document.querySelector('input[name="soort"]:checked')?.value || "slinger";
@@ -959,6 +1126,8 @@ tekenAlles();
 tekeningenGewijzigd();
 requestAnimationFrame(frame);
 startFirebase();
+laadTekeningenUitRepo();
+setInterval(laadTekeningenUitRepo, 60000);
 </script>
 </body>
 </html>

@@ -8,3 +8,7 @@ Dagplanning voor het digibord: vijf dagdia's (ma t/m vr) in De Linde-stijl, met 
 - **E** bewerken · **T** kerst-tekeningen toevoegen · **F** volledig scherm · **Esc** klaar
 
 **Opslag:** standaard in de browser van het apparaat. Vul `FIREBASE_CONFIG` in `index.html` in om te delen tussen telefoon en digibord.
+
+**Raadsels:** `raadsels/` bevat de breinbrekers en droedels uit *raadsel-in-de-linde-stijl* (webp + kleine voorbeeldjes) met antwoorden in `raadsels/raadsels.json`. Kies op woensdag in de bewerkmodus via 📚 Raadsel kiezen.
+
+**Tekeningen (kerstslinger/sneeuw):** worden opgeslagen in `tekeningen/` met `tekeningen/tekeningen.json` als lijst. Om vanuit de app te uploaden: maak een fine-grained token (alleen deze repo, *Contents: Read and write*) en koppel het via 🎄 Tekeningen → 🔑 Koppelen. Het token blijft alleen in die browser.

@@ -1,0 +1,534 @@
+[
+ {
+  "id": "breinbreker-01",
+  "soort": "breinbreker",
+  "nr": 1,
+  "titel": "Dobbelen",
+  "antwoord": "1 op 36. Eén bepaalde volgorde (bijv. 4-5-6) is 1/6 × 1/6 × 1/6 = 1/216, maar er zijn 6 volgordes: 6/216 = 1/36."
+ },
+ {
+  "id": "breinbreker-02",
+  "soort": "breinbreker",
+  "nr": 2,
+  "titel": "Rekenknobbel",
+  "antwoord": "(3 − 7 : 4) × 8 = 10. Eerst 7 : 4 = 1,75; dan 3 − 1,75 = 1,25; en 1,25 × 8 = 10."
+ },
+ {
+  "id": "breinbreker-03",
+  "soort": "breinbreker",
+  "nr": 3,
+  "titel": "Kubus",
+  "antwoord": "52. Vlakjes: 6 kanten × 25 = 150. Blokjes: boven 25 + onder 25 + 3 lagen ertussen × 16 (binnenin zitten geen blokjes) = 98. 150 − 98 = 52."
+ },
+ {
+  "id": "breinbreker-04",
+  "soort": "breinbreker",
+  "nr": 4,
+  "titel": "Q & Q",
+  "antwoord": "8 keer een O."
+ },
+ {
+  "id": "breinbreker-05",
+  "soort": "breinbreker",
+  "nr": 5,
+  "titel": "Mastermind",
+  "antwoord": "3562 (rood, paars, oranje, groen). Rij 1 en 3 verschillen alleen in geel/oranje, en rij 3 heeft één goede kleur meer: geel zit er niet in, oranje wel."
+ },
+ {
+  "id": "breinbreker-06",
+  "soort": "breinbreker",
+  "nr": 6,
+  "titel": "Lekker sjoelen",
+  "antwoord": "A."
+ },
+ {
+  "id": "breinbreker-07",
+  "soort": "breinbreker",
+  "nr": 7,
+  "titel": "Lettersfoutje",
+  "antwoord": "Er staat een C tussen de G's (GGCG)."
+ },
+ {
+  "id": "breinbreker-08",
+  "soort": "breinbreker",
+  "nr": 8,
+  "titel": "Vierkanten",
+  "antwoord": "40. 1 grote + 16 vakjes + 2 middenvierkanten + 9 van 2×2 + 4 van 3×3 + 8 kleine vierkantjes in de middelste kolom."
+ },
+ {
+  "id": "breinbreker-09",
+  "soort": "breinbreker",
+  "nr": 9,
+  "titel": "Nog meer negens",
+  "antwoord": "80. Vanuit elke N in een hoek kun je het woord op 20 manieren maken; 4 hoeken × 20 = 80."
+ },
+ {
+  "id": "breinbreker-10",
+  "soort": "breinbreker",
+  "nr": 10,
+  "titel": "Meneer van Dale",
+  "antwoord": "0. Eerst delen: 4 : ¼ = 16. Dan 8 − 16 + 8 = 0."
+ },
+ {
+  "id": "breinbreker-11",
+  "soort": "breinbreker",
+  "nr": 11,
+  "titel": "Slagen of zakken",
+  "antwoord": "C. Alle balletjes zakken steeds 1 plek; de onderste rij komt gespiegeld weer bovenaan. In de rechterkolom zitten maar 2 balletjes, dus daar valt er één een plek extra."
+ },
+ {
+  "id": "breinbreker-12",
+  "soort": "breinbreker",
+  "nr": 12,
+  "titel": "Lekkende kraan",
+  "antwoord": "5 (bij bak 3 zit de buis dicht)."
+ },
+ {
+  "id": "breinbreker-13",
+  "soort": "breinbreker",
+  "nr": 13,
+  "titel": "Petje af als je dit weet",
+  "antwoord": "Zwart. De achterste man ziet dus niet 2 witte hoeden. Zou de middelste man een witte hoed voor zich zien, dan wist hij dat hij zelf zwart had. Hij weet het niet, dus de voorste man heeft zwart."
+ },
+ {
+  "id": "breinbreker-14",
+  "soort": "breinbreker",
+  "nr": 14,
+  "titel": "Goed lezen",
+  "antwoord": "I, D, S: het zijn de eerste letters van de vraag (Raad De Volgende Drie Letters In Deze Serie)."
+ },
+ {
+  "id": "breinbreker-15",
+  "soort": "breinbreker",
+  "nr": 15,
+  "titel": "We rekenen op je",
+  "antwoord": "592. Steeds × 4 en dan + 4: 8 → 32 → 36 → 144 → 148 → 592."
+ },
+ {
+  "id": "breinbreker-16",
+  "soort": "breinbreker",
+  "nr": 16,
+  "titel": "Getallenbrei",
+  "antwoord": "8. Elke rij en elke kolom is samen 15."
+ },
+ {
+  "id": "breinbreker-17",
+  "soort": "breinbreker",
+  "nr": 17,
+  "titel": "Roll the dice",
+  "antwoord": "4."
+ },
+ {
+  "id": "breinbreker-18",
+  "soort": "breinbreker",
+  "nr": 18,
+  "titel": "Evenwicht",
+  "antwoord": "Een biljartbal. Volleybal = 3 biljartballen, voetbal = 5. Links 2 voetballen (10), rechts 3 volleyballen (9): er mist er 1."
+ },
+ {
+  "id": "breinbreker-19",
+  "soort": "breinbreker",
+  "nr": 19,
+  "titel": "Welke vorm?",
+  "antwoord": "B (het gele vierkant). Kijk naar de 2e en 3e dobbelsteen: de rode en blauwe vorm staan precies andersom."
+ },
+ {
+  "id": "breinbreker-20",
+  "soort": "breinbreker",
+  "nr": 20,
+  "titel": "Hoeft niet te snel",
+  "antwoord": "Op dag 16. Na 15 dagen en nachten zit hij op 15 meter; op dag 16 klimt hij de laatste 5 meter."
+ },
+ {
+  "id": "breinbreker-21",
+  "soort": "breinbreker",
+  "nr": 21,
+  "titel": "Tjoek tjoek",
+  "antwoord": "Geen kant: een elektrische trein geeft geen rook."
+ },
+ {
+  "id": "breinbreker-22",
+  "soort": "breinbreker",
+  "nr": 22,
+  "titel": "Los deze op met verve",
+  "antwoord": "6 schilders. 2 schilders doen in 6 uur 6 kamers; voor 18 kamers heb je er 3× zoveel nodig."
+ },
+ {
+  "id": "breinbreker-23",
+  "soort": "breinbreker",
+  "nr": 23,
+  "titel": "Toets je slimheid",
+  "antwoord": "De A: dat is de enige letter die niet op de bovenste rij van het toetsenbord zit."
+ },
+ {
+  "id": "breinbreker-24",
+  "soort": "breinbreker",
+  "nr": 24,
+  "titel": "Familie",
+  "antwoord": "De schoonzus."
+ },
+ {
+  "id": "breinbreker-25",
+  "soort": "breinbreker",
+  "nr": 25,
+  "titel": "Crimineel goed",
+  "antwoord": "A: alleen daar staat de auto met de neus naar de weg, klaar om snel te vluchten."
+ },
+ {
+  "id": "breinbreker-26",
+  "soort": "breinbreker",
+  "nr": 26,
+  "titel": "Rechercheur gezocht",
+  "antwoord": "Jason: de getallen zijn maanden. Juni, April, September, Oktober, November → J-A-S-O-N."
+ },
+ {
+  "id": "breinbreker-27",
+  "soort": "breinbreker",
+  "nr": 27,
+  "titel": "Eigenlijk heel simpel",
+  "antwoord": "2. Lees de letters van onder naar boven: EEN PLUS EEN IS."
+ },
+ {
+  "id": "breinbreker-28",
+  "soort": "breinbreker",
+  "nr": 28,
+  "titel": "Instappen allemaal",
+  "antwoord": "Naar links. Je ziet geen deur, dus de deuren zitten aan de andere kant."
+ },
+ {
+  "id": "breinbreker-29",
+  "soort": "breinbreker",
+  "nr": 29,
+  "titel": "Blub",
+  "antwoord": "10. Wegzwemmen kan niet uit een aquarium, en een dode of ‘verdronken’ vis ligt er ook nog."
+ },
+ {
+  "id": "breinbreker-30",
+  "soort": "breinbreker",
+  "nr": 30,
+  "titel": "Woef",
+  "antwoord": "Bobo."
+ },
+ {
+  "id": "breinbreker-31",
+  "soort": "breinbreker",
+  "nr": 31,
+  "titel": "Schoolklas",
+  "antwoord": "D (50%). 80% heeft minstens 1 vraag goed. 75 + 55 = 130, dus 130 − 80 = 50% heeft ze allebei goed."
+ },
+ {
+  "id": "breinbreker-32",
+  "soort": "breinbreker",
+  "nr": 32,
+  "titel": "Denk simpel",
+  "antwoord": "De letter M."
+ },
+ {
+  "id": "breinbreker-33",
+  "soort": "breinbreker",
+  "nr": 33,
+  "titel": "Fruitig raadsel",
+  "antwoord": "80 bananen (€ 2), 1 ananas (€ 3) en 19 appels (€ 95): 100 stuks fruit voor € 100."
+ },
+ {
+  "id": "breinbreker-34",
+  "soort": "breinbreker",
+  "nr": 34,
+  "titel": "Waar is de fout?",
+  "antwoord": "In de vraag zelf: het woord ‘de’ staat er 2x achter elkaar."
+ },
+ {
+  "id": "breinbreker-35",
+  "soort": "breinbreker",
+  "nr": 35,
+  "titel": "Welke cijfers?",
+  "antwoord": "969. Eerste getal × zichzelf, dan de twee getallen opgeteld, dan het tweede getal × zichzelf: 9, 6, 9."
+ },
+ {
+  "id": "breinbreker-36",
+  "soort": "breinbreker",
+  "nr": 36,
+  "titel": "Lastige puzzel",
+  "antwoord": "32. Eerst keer en delen: 5 + 1 + 25 − 5 + 1 + 5 = 32."
+ },
+ {
+  "id": "breinbreker-37",
+  "soort": "breinbreker",
+  "nr": 37,
+  "titel": "Wijs als een uil",
+  "antwoord": "Linksonder: de grijze ‘uil’ met een zwart kattenneusje in plaats van een gele snavel."
+ },
+ {
+  "id": "breinbreker-38",
+  "soort": "breinbreker",
+  "nr": 38,
+  "titel": "Het rad",
+  "antwoord": "Naar links."
+ },
+ {
+  "id": "breinbreker-39",
+  "soort": "breinbreker",
+  "nr": 39,
+  "titel": "Je wint geen prijs",
+  "antwoord": "31. Het is een bingokaart: in de tweede kolom horen alleen de getallen 16 t/m 30."
+ },
+ {
+  "id": "breinbreker-40",
+  "soort": "breinbreker",
+  "nr": 40,
+  "titel": "Hoeveel driehoeken?",
+  "antwoord": "34 driehoeken."
+ },
+ {
+  "id": "breinbreker-41",
+  "soort": "breinbreker",
+  "nr": 41,
+  "titel": "Hartjessom",
+  "antwoord": "50. Hart = 15, tros van 4 bananen = 4, klok op 3 uur = 3. Kijk goed in de onderste rij: de klok staat op 2 uur (= 2) en de trossen hebben 3 bananen (= 3). Eerst keer: 2 + 3 + 3 × 15 = 50."
+ },
+ {
+  "id": "breinbreker-42",
+  "soort": "breinbreker",
+  "nr": 42,
+  "titel": "Brokken en blokken",
+  "antwoord": "B (de kubus staat gekanteld)."
+ },
+ {
+  "id": "breinbreker-43",
+  "soort": "breinbreker",
+  "nr": 43,
+  "titel": "Sokken zoektocht",
+  "antwoord": "4. Met 3 sokken kun je van elke kleur er één hebben; de 4e is altijd een tweede van een kleur."
+ },
+ {
+  "id": "breinbreker-44",
+  "soort": "breinbreker",
+  "nr": 44,
+  "titel": "Afwijkend",
+  "antwoord": "Er zitten twee kamelen (met twee bulten) tussen: in de 4e rij van boven, 5e van rechts, en in de 3e rij van onder, helemaal links."
+ },
+ {
+  "id": "breinbreker-45",
+  "soort": "breinbreker",
+  "nr": 45,
+  "titel": "De kaart met één oog",
+  "antwoord": "Links bovenin, ongeveer een kwart van links en een derde van boven (zie de rode pijl op pagina 18 van het e-book)."
+ },
+ {
+  "id": "breinbreker-46",
+  "soort": "breinbreker",
+  "nr": 46,
+  "titel": "Gewichtheffer",
+  "antwoord": "Afbeelding 5."
+ },
+ {
+  "id": "breinbreker-47",
+  "soort": "breinbreker",
+  "nr": 47,
+  "titel": "Wat is de uitkomst?",
+  "antwoord": "29. De onderste is de twee getallen keer elkaar plus de twee getallen: 9 × 2 + 9 + 2 = 29."
+ },
+ {
+  "id": "breinbreker-48",
+  "soort": "breinbreker",
+  "nr": 48,
+  "titel": "Zie je het?",
+  "antwoord": "F."
+ },
+ {
+  "id": "breinbreker-49",
+  "soort": "breinbreker",
+  "nr": 49,
+  "titel": "Welke letter?",
+  "antwoord": "A. Tel de getallen in een blok op: 6 + 4 + 4 = 14 = N. Zo verder linksom: 21 = U, 27 = A (na Z = 26 begin je weer bij A)."
+ },
+ {
+  "id": "breinbreker-50",
+  "soort": "breinbreker",
+  "nr": 50,
+  "titel": "Welk getal?",
+  "antwoord": "6. Tel in elke rij alle getallen behalve het middelste op en deel door 2: (9 + 3) : 2 = 6."
+ },
+ {
+  "id": "breinbreker-51",
+  "soort": "breinbreker",
+  "nr": 51,
+  "titel": "Zwarte stip",
+  "antwoord": "10. Kom je op meer uit? Lees de vraag dan nog eens goed."
+ },
+ {
+  "id": "breinbreker-52",
+  "soort": "breinbreker",
+  "nr": 52,
+  "titel": "Vormen",
+  "antwoord": "De grote gekleurde vakjes gaan rechtsom, de kleine linksom. Dus: grote vierkant linkerhelft blauw, van de kleine vakjes alleen linksboven blauw."
+ },
+ {
+  "id": "breinbreker-53",
+  "soort": "breinbreker",
+  "nr": 53,
+  "titel": "Gaat er een lichtje branden?",
+  "antwoord": "Zet schakelaar 1 en 2 aan, en zet 2 na 5 minuten weer uit. Ga kijken: de lamp die brandt is 1, de lamp die uit is maar nog warm is 2, de koude lamp is 3."
+ },
+ {
+  "id": "breinbreker-54",
+  "soort": "breinbreker",
+  "nr": 54,
+  "titel": "Tik tak, tik tak",
+  "antwoord": "44 keer. (Het e-book rekent eerst 48 goed: 2× per uur. Maar het gebeurt ongeveer elke 33 minuten, en dat is 44 keer per dag.)"
+ },
+ {
+  "id": "droedel-01",
+  "soort": "droedel",
+  "nr": 1,
+  "titel": "Droedel 1",
+  "antwoord": "Robin Hood — Rob in Hood."
+ },
+ {
+  "id": "droedel-02",
+  "soort": "droedel",
+  "nr": 2,
+  "titel": "Droedel 2",
+  "antwoord": "Voorspellen — L-en voor sp."
+ },
+ {
+  "id": "droedel-03",
+  "soort": "droedel",
+  "nr": 3,
+  "titel": "Droedel 3",
+  "antwoord": "Pindakaas — Pi in D, A, K's."
+ },
+ {
+  "id": "droedel-04",
+  "soort": "droedel",
+  "nr": 4,
+  "titel": "Droedel 4",
+  "antwoord": "Watervoorziening — H2O voor ‘zien’ in G."
+ },
+ {
+  "id": "droedel-05",
+  "soort": "droedel",
+  "nr": 5,
+  "titel": "Droedel 5",
+  "antwoord": "Grondwet — G rond WET."
+ },
+ {
+  "id": "droedel-06",
+  "soort": "droedel",
+  "nr": 6,
+  "titel": "Droedel 6",
+  "antwoord": "Tweekoppig — Twee K op pi G."
+ },
+ {
+  "id": "droedel-07",
+  "soort": "droedel",
+  "nr": 7,
+  "titel": "Droedel 7",
+  "antwoord": "Ouderen (goud − g = oud, r, en) — Au (goud) zonder g, R, +."
+ },
+ {
+  "id": "droedel-08",
+  "soort": "droedel",
+  "nr": 8,
+  "titel": "Droedel 8",
+  "antwoord": "Opstootje — Op ST een ootje."
+ },
+ {
+  "id": "droedel-09",
+  "soort": "droedel",
+  "nr": 9,
+  "titel": "Droedel 9",
+  "antwoord": "Dringend — DR in G en D."
+ },
+ {
+  "id": "droedel-10",
+  "soort": "droedel",
+  "nr": 10,
+  "titel": "Droedel 10",
+  "antwoord": "Onderwijzer — Fe (ijzer) onder W."
+ },
+ {
+  "id": "droedel-11",
+  "soort": "droedel",
+  "nr": 11,
+  "titel": "Droedel 11",
+  "antwoord": "Inktvis (in K t vis) — In K T, V, =."
+ },
+ {
+  "id": "droedel-12",
+  "soort": "droedel",
+  "nr": 12,
+  "titel": "Droedel 12",
+  "antwoord": "Zonderling — Z onder L in G."
+ },
+ {
+  "id": "droedel-13",
+  "soort": "droedel",
+  "nr": 13,
+  "titel": "Droedel 13",
+  "antwoord": "Zingeving — Z in G, E, V in G."
+ },
+ {
+  "id": "droedel-14",
+  "soort": "droedel",
+  "nr": 14,
+  "titel": "Droedel 14",
+  "antwoord": "Doorspelen (door S p-el-en) — Door S P L N."
+ },
+ {
+  "id": "droedel-15",
+  "soort": "droedel",
+  "nr": 15,
+  "titel": "Droedel 15",
+  "antwoord": "Omleiding — Om L ei, D in G."
+ },
+ {
+  "id": "droedel-16",
+  "soort": "droedel",
+  "nr": 16,
+  "titel": "Droedel 16",
+  "antwoord": "Benzine (Ben-Z-in-E) — BZ in e."
+ },
+ {
+  "id": "droedel-17",
+  "soort": "droedel",
+  "nr": 17,
+  "titel": "Droedel 17",
+  "antwoord": "Inkeping — In K E, P in G."
+ },
+ {
+  "id": "droedel-18",
+  "soort": "droedel",
+  "nr": 18,
+  "titel": "Droedel 18",
+  "antwoord": "Onderzeeër — ZEE onder R."
+ },
+ {
+  "id": "droedel-19",
+  "soort": "droedel",
+  "nr": 19,
+  "titel": "Droedel 19",
+  "antwoord": "Spiegelbeeld — BLD gespiegeld."
+ },
+ {
+  "id": "droedel-20",
+  "soort": "droedel",
+  "nr": 20,
+  "titel": "Droedel 20",
+  "antwoord": "Opeenhoping — Op 1 HOP in G."
+ },
+ {
+  "id": "droedel-21",
+  "soort": "droedel",
+  "nr": 21,
+  "titel": "Droedel 21",
+  "antwoord": "Panama — Pa na Ma."
+ },
+ {
+  "id": "kraak-de-code",
+  "soort": "extra",
+  "nr": 0,
+  "titel": "Kraak de code",
+  "antwoord": ""
+ }
+]
