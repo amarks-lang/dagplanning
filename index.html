@@ -1095,7 +1095,9 @@ function verwerk(bron, drempel, modus = "slinger"){
 
   if (modus === "sneeuw"){
     // elke losse vlok wordt een eigen sneeuwvlok
-    return stukken.filter(st => st.n >= grootste.n * 0.08)
+    // alleen vlok-achtige stukken: niet te klein en ongeveer even breed als hoog (tekstregels zijn plat)
+    return stukken.filter(st => { const bw = st.x1 - st.x0 + 1, bh = st.y1 - st.y0 + 1, r = bw / bh;
+        return st.n >= grootste.n * 0.15 && r > 0.55 && r < 1.8 && Math.min(bw, bh) * G > Math.max(w, h) * 0.06; })
       .sort((p, q) => (p.y0 - q.y0) || (p.x0 - q.x0))
       .map(st => knip(id => id === st.id, st.x0, st.y0, st.x1, st.y1, 260)).filter(Boolean);
   }
@@ -1196,13 +1198,14 @@ function frame(nu){
     const klaar = vlokPlaatjes.filter(im => im.complete && im.naturalWidth);
     sctx.fillStyle = data.donker ? "rgba(235,240,255,.55)" : "rgba(150,180,210,.45)";
     vlokken.forEach((f, n) => {
-      const getekend = klaar.length && n < 24;          // 30 getekende vlokken, de rest blijven stipjes
+      const getekend = klaar.length && n < 28;          // 30 getekende vlokken, de rest blijven stipjes
       const v = getekend ? f.v * 0.7 : f.v;
-      f.y += v*dt; f.x += Math.sin(t*0.7 + f.r*3) * 0.0004; if (f.y > 1.08){ f.y = -0.08; f.x = Math.random(); }
+      f.y += v*dt; f.x += Math.sin(t*0.7 + f.r*3) * 0.0004; if (f.y > 1.08){ f.y = -0.08; f.x = Math.random(); f.im = Math.floor(Math.random() * 1e6); }   // elke keer een andere vlok
       if (getekend){
-        const im = klaar[n % klaar.length], g = 34 + f.r * 13, sc = g / Math.max(im.naturalWidth, im.naturalHeight);
+        if (f.im === undefined) f.im = Math.floor(Math.random() * 1e6);
+        const im = klaar[f.im % klaar.length], g = 34 + f.r * 13, sc = g / Math.max(im.naturalWidth, im.naturalHeight);
         sctx.save(); sctx.translate(f.x*PW, f.y*PH); sctx.rotate(t * (0.15 + f.r*0.05) * (n % 2 ? 1 : -1) + n);
-        sctx.globalAlpha = 0.9; sctx.drawImage(im, -im.naturalWidth*sc/2, -im.naturalHeight*sc/2, im.naturalWidth*sc, im.naturalHeight*sc);
+        sctx.globalAlpha = 0.8; sctx.drawImage(im, -im.naturalWidth*sc/2, -im.naturalHeight*sc/2, im.naturalWidth*sc, im.naturalHeight*sc);
         sctx.restore();
       } else if (!klaar.length || n % 3 === 0){
         sctx.beginPath(); sctx.arc(f.x*PW, f.y*PH, f.r, 0, 7); sctx.fill();
