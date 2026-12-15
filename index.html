@@ -1022,7 +1022,11 @@ function verwerk(bron, drempel, modus = "slinger"){
     if (x > 0) duw(k-1); if (x < w-1) duw(k+1); if (k >= w) duw(k-w); if (k < w*(h-1)) duw(k+w); }
   let over = 0, totaal = 0;
   for (let k = 0; k < w*h; k++){ if (alfa[k]){ totaal++; if (!weg[k]) over++; } }
-  const randWeg = over > totaal * 0.05;             // veiligheid: niet alles weggooien als de tekening tot de rand loopt
+  // Veiligheid: komt het weggehaalde stuk tot in het midden van het blad, dan zit de tekening zelf
+  // tegen de rand (bv. klokken die tot de kantlijn lopen). Dan niets weghalen.
+  let inMidden = 0;
+  for (let y = Math.round(h*0.25); y < h*0.75; y += 2) for (let x = Math.round(w*0.25); x < w*0.75; x += 2) if (weg[y*w + x]) inMidden++;
+  const randWeg = over > totaal * 0.05 && inMidden < 20;
   if (randWeg) for (let k = 0; k < w*h; k++) if (weg[k]){ d[k*4+3] = 0; alfa[k] = 0; }
   c.putImageData(im, 0, 0);
 
