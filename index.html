@@ -162,6 +162,25 @@ textarea.bewtekst{width:100%;height:100%;border:2px solid #eadfce;border-radius:
 .raadseldag .nukaart .hierna{font-size:24px;margin-top:6px}
 .raadsel input{border:0;border-radius:12px;padding:10px 14px;font-size:26px;flex:1;color:var(--inkt)}
 
+/* ---------- verhaaldia: printscreen zo groot mogelijk ---------- */
+.dia.verhaaldia{padding:70px 90px 104px;align-items:center}
+body.slinger-aan .dia.verhaaldia{padding-top:200px}
+.verhaalkop{display:flex;align-items:center;gap:16px;align-self:flex-start;font-size:34px;font-weight:800;color:var(--zacht);margin-bottom:18px}
+.verhaalkop .blad{width:58px;height:66px}
+.verhaalplaat{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;cursor:zoom-in}
+.verhaalplaat img{max-width:100%;max-height:100%;border-radius:22px;box-shadow:0 14px 44px rgba(46,26,16,.25)}
+body.donker .verhaalplaat img{box-shadow:0 14px 50px rgba(0,0,0,.6)}
+.verhaalkaart{flex:none}
+.verhaalkop .pil.licht,.verhaalkaart .pil.licht{background:rgba(46,26,16,.1);color:var(--inkt)}
+body.donker .verhaalkop .pil.licht,body.donker .verhaalkaart .pil.licht{background:rgba(255,255,255,.12)}
+.verhaalkaart .rijtje2{display:flex;gap:14px;align-items:center;font-size:22px;color:var(--zacht)}
+.verhaalkaart .rijtje2 img{height:70px;border-radius:8px}
+.verhaalkaart .rijtje2 span{flex:1}
+#dagen button.heeftverhaal::before{content:"📖";font-size:13px;margin-right:2px}
+#melding{position:fixed;left:50%;bottom:70px;transform:translate(-50%,20px);background:#2E1A10;color:#fff;padding:12px 22px;border-radius:999px;
+  font-weight:700;opacity:0;transition:.3s;z-index:40;pointer-events:none}
+#melding.zicht{opacity:1;transform:translate(-50%,0)}
+
 /* ---------- DONKERE MODUS (alleen het podium; werkbalk en vensters blijven licht) ---------- */
 body.donker #podium{--creme:#1a120e;--inkt:#f6ead8;--zacht:#b59d88;--kaart:#2a1e17;color:var(--inkt);
   background:radial-gradient(ellipse at 50% 0%, #2a1c15 0%, #1a120e 60%, #140e0b 100%)}
@@ -268,6 +287,8 @@ dialog::backdrop{background:rgba(46,26,16,.5)}
 <button id="maan" title="Donker/licht (D)">🌙</button>
 <div id="login"></div>
 <input type="file" id="raadselBestand" accept="image/*" hidden>
+<input type="file" id="verhaalBestand" accept="image/*" hidden>
+<div id="melding"></div>
 
 <dialog id="raadselDlg"><div class="dlg">
   <div class="rijtje" style="margin-top:0"><h2 style="flex:1">📚 Raadsel van de week</h2><button class="knop licht" id="raadselSluit">Sluiten</button></div>
@@ -595,13 +616,35 @@ const blad = (kleur, letter="", cls="blad") => `<svg class="${cls}" viewBox="0 0
 let huidig = vandaagIndex() >= 0 ? vandaagIndex() : 0;
 let bewerken = false, oplossingZichtbaar = false;
 
+// Dia's: per dag de planning, en als er een plaat bij het verhaal is, die dia er direct achter.
+let dias = [], huidigDia = 0, huidigSoort = "dag";
+const verhaalVan = i => { const v = data.dagen[i]?.verhaal; return v && v.img && v.datum === datumSleutel(i) ? v : null; };
+function bouwDias(){
+  for (let i = 0; i < 5; i++){ const v = data.dagen[i].verhaal; if (v && v.datum !== datumSleutel(i)) delete data.dagen[i].verhaal; }  // oude week opruimen
+  dias = [];
+  for (let i = 0; i < 5; i++){ dias.push({ dag: i, soort: "dag" }); if (verhaalVan(i)) dias.push({ dag: i, soort: "verhaal" }); }
+}
 function tekenAlles(){
-  $("#baan").innerHTML = DAGNAMEN.map((_, i) => diaHTML(i)).join("");
-  $("#dagen").innerHTML = KORT.map((k, i) => `<button data-dag="${i}" class="${i===huidig?"actief":""} ${i===vandaagIndex()?"vandaag":""}">${k}</button>`).join("");
+  bouwDias();
+  $("#baan").innerHTML = dias.map(d => d.soort === "dag" ? diaHTML(d.dag) : verhaalHTML(d.dag)).join("");
+  $("#baan").style.width = `calc(var(--W) * ${dias.length})`;
+  $("#dagen").innerHTML = KORT.map((k, i) => `<button data-dag="${i}" class="${i===huidig?"actief":""} ${i===vandaagIndex()?"vandaag":""} ${verhaalVan(i)?"heeftverhaal":""}">${k}</button>`).join("");
   document.body.classList.toggle("slinger-aan", !!data.slinger.aan);
   document.body.classList.toggle("donker", !!data.donker); $("#maan").textContent = data.donker ? "☀️" : "🌙";
-  gaNaar(huidig, true);
+  const terug = dias.findIndex(d => d.dag === huidig && d.soort === huidigSoort);
+  gaNaarDia(terug >= 0 ? terug : dias.findIndex(d => d.dag === huidig), true);
   werkTijdBij(); toonVoortgang();
+}
+
+function verhaalHTML(i){
+  const v = verhaalVan(i), kleur = LINDE[i];
+  return `<section class="dia verhaaldia" style="--dag:${kleur}">
+    ${blad(kleur, "", "deco")}
+    <div class="verhaalkop">${blad(kleur, KORT[i])}<span>Verhaal · ${DAGNAMEN[i].toLowerCase()}</span>
+      <button class="pil licht bew" data-actie="verhaalWeg" data-dag="${i}">✕ plaat weghalen</button></div>
+    <div class="verhaalplaat" data-actie="verhaalZoom" data-dag="${i}"><img src="${v.img}" alt="Plaat bij het verhaal"></div>
+    <div class="strook">${LINDE.map(c => `<i style="background:${c}"></i>`).join("")}</div>
+  </section>`;
 }
 
 function diaHTML(i){
@@ -641,7 +684,7 @@ function diaHTML(i){
                const kort = p > 0 ? o.slice(0, p + 1) : o, rest = p > 0 ? o.slice(p + 1).trim() : "";
                return `<div class="oplossingkaart" data-actie="oplossingDicht"><div class="kort">💡 ${esc(kort)}</div>${rest ? `<div class="uitleg">${esc(rest)}</div>` : ""}</div>`; })() : ""}
            </div>`
-        : `<div class="plaat geen">${bewerken ? "Klik op ‘Plaatje kiezen’ of plak een plaatje met Ctrl+V" : "Hier komt het raadsel van de week"}</div>`}
+        : `<div class="plaat geen">${bewerken ? "Kies een raadsel met ‘📚 Raadsel kiezen’" : "Hier komt het raadsel van de week"}</div>`}
       <div class="knoppen toon">
         ${data.raadsel.oplossing ? (oplossingZichtbaar
           ? `<button class="pil licht" data-actie="oplossingDicht">Verberg oplossing</button>`
@@ -676,6 +719,10 @@ function diaHTML(i){
       <div class="zij">
         <div class="kaartje nukaart" data-nukaart="${i}" style="display:none"></div>
         ${notitie}
+        ${bewerken ? `<div class="kaartje verhaalkaart"><h3>Verhaal</h3>
+            <div class="rijtje2">${verhaalVan(i) ? `<img src="${verhaalVan(i).img}" alt="">` : `<span>Plak een printscreen met <b>Ctrl+V</b>, ook buiten bewerken.</span>`}
+            <button class="pil" data-actie="verhaalKies" data-dag="${i}">📖 ${verhaalVan(i) ? "Andere plaat" : "Plaat kiezen"}</button>
+            ${verhaalVan(i) ? `<button class="pil licht" data-actie="verhaalWeg" data-dag="${i}">✕</button>` : ""}</div></div>` : ""}
         ${i !== RAADSELDAG ? `<div class="haard" data-haard="${i}"><canvas></canvas></div>` : ""}
       </div>
     </div>
@@ -684,11 +731,17 @@ function diaHTML(i){
   </section>`;
 }
 
-function gaNaar(i, zonderAnimatie){
-  huidig = (i + 5) % 5;
+function gaNaar(i, zonderAnimatie){                 // naar de planningsdia van dag i
+  i = (i + 5) % 5;
+  gaNaarDia(dias.findIndex(d => d.dag === i && d.soort === "dag"), zonderAnimatie);
+}
+function gaNaarDia(k, zonderAnimatie){
+  if (!dias.length) return;
+  k = ((k % dias.length) + dias.length) % dias.length;
+  huidigDia = k; huidig = dias[k].dag; huidigSoort = dias[k].soort;
   const b = $("#baan");
   if (zonderAnimatie){ b.style.transition = "none"; requestAnimationFrame(() => b.style.transition = ""); }
-  b.style.transform = `translateX(${-huidig*PW}px)`;
+  b.style.transform = `translateX(${-huidigDia*PW}px)`;
   document.querySelectorAll("#dagen button").forEach((x, j) => x.classList.toggle("actief", j === huidig));
   oplossingZichtbaar = false;
 }
@@ -814,6 +867,9 @@ $("#podium").addEventListener("click", e => {
   else if (a === "zoom" && !bewerken){ $("#zoom img").src = data.raadsel.img; $("#zoom").classList.add("open"); return; }
   else if (a === "raadselKies") return $("#raadselBestand").click();
   else if (a === "raadselLijst") return openRaadselKiezer();
+  else if (a === "verhaalKies"){ $("#verhaalBestand").dataset.dag = d; return $("#verhaalBestand").click(); }
+  else if (a === "verhaalWeg"){ delete data.dagen[d].verhaal; huidigSoort = "dag"; }
+  else if (a === "verhaalZoom" && !bewerken){ $("#zoom img").src = verhaalVan(d).img; $("#zoom").classList.add("open"); return; }
   else if (a === "raadselWeg"){ data.raadsel.img = ""; }
   else return;
   bewaarPlanning(); tekenAlles();
@@ -831,20 +887,33 @@ async function zetRaadsel(file){
   bewaarPlanning(true); tekenAlles();
 }
 $("#raadselBestand").onchange = e => { if (e.target.files[0]) zetRaadsel(e.target.files[0]); e.target.value = ""; };
+// Printscreen bij het verhaal: Ctrl+V (ook buiten de bewerkmodus) → dia direct na de dag die je bekijkt
 document.addEventListener("paste", e => {
-  if (!bewerken) return;
+  if (document.querySelector("dialog[open]")) return;
   const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith("image/")); if (!f) return;
   e.preventDefault();
-  if (huidig !== RAADSELDAG) gaNaar(RAADSELDAG);
-  zetRaadsel(f);
+  zetVerhaal(huidig, f);
 });
+async function zetVerhaal(i, file){
+  const bmp = await createImageBitmap(file);
+  const s = Math.min(1, 2200 / Math.max(bmp.width, bmp.height));
+  const cv = document.createElement("canvas"); cv.width = Math.round(bmp.width*s); cv.height = Math.round(bmp.height*s);
+  const c = cv.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(bmp, 0, 0, cv.width, cv.height);
+  data.dagen[i].verhaal = { img: cv.toDataURL("image/jpeg", 0.88), datum: datumSleutel(i) };
+  bewaarPlanning(true);
+  huidig = i; huidigSoort = "verhaal"; tekenAlles();
+  melding(`📖 Plaat bij het verhaal staat achter ${DAGNAMEN[i].toLowerCase()}`);
+}
+$("#verhaalBestand").onchange = e => { if (e.target.files[0]) zetVerhaal(+e.target.dataset.dag || huidig, e.target.files[0]); e.target.value = ""; };
+let meldTimer;
+function melding(tekst){ const m = $("#melding"); m.textContent = tekst; m.classList.add("zicht"); clearTimeout(meldTimer); meldTimer = setTimeout(() => m.classList.remove("zicht"), 3000); }
 
 document.addEventListener("keydown", e => {
   const typen = e.target.matches("input,textarea,select");
   if (e.key === "Escape"){ if ($("#zoom").classList.contains("open")) $("#zoom").classList.remove("open"); else if (bewerken) zetBewerken(false); return; }
   if (typen || $("#tekenDlg").open) return;
-  if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); gaNaar(huidig + 1); }
-  else if (e.key === "ArrowLeft" || e.key === "PageUp") gaNaar(huidig - 1);
+  if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); gaNaarDia(huidigDia + 1); }
+  else if (e.key === "ArrowLeft" || e.key === "PageUp") gaNaarDia(huidigDia - 1);
   else if (e.key === "ArrowDown"){ e.preventDefault(); zetNu(huidig, nuVan(huidig) + 1); }
   else if (e.key === "ArrowUp"){ e.preventDefault(); zetNu(huidig, nuVan(huidig) - 1); }
   else if (e.key === "Home") gaNaar(Math.max(0, vandaagIndex()));
@@ -859,7 +928,7 @@ let veegX = null, veegd = false;
 $("#podium").addEventListener("pointerdown", e => { if (!bewerken) veegX = e.clientX; });
 $("#podium").addEventListener("pointerup", e => {
   if (veegX === null) return; const dx = e.clientX - veegX; veegX = null;
-  if (Math.abs(dx) > 120){ veegd = true; setTimeout(() => veegd = false, 50); gaNaar(huidig + (dx < 0 ? 1 : -1)); }
+  if (Math.abs(dx) > 120){ veegd = true; setTimeout(() => veegd = false, 50); gaNaarDia(huidigDia + (dx < 0 ? 1 : -1)); }
 });
 
 // schalen naar het scherm
@@ -871,7 +940,7 @@ function pasAan(){
   document.documentElement.style.setProperty("--W", PW + "px");
   document.documentElement.style.setProperty("--H", PH + "px");
   schaal = innerWidth / PW;
-  const b = $("#baan"); b.style.transition = "none"; b.style.transform = `translateX(${-huidig*PW}px)`;
+  const b = $("#baan"); b.style.transition = "none"; b.style.transform = `translateX(${-huidigDia*PW}px)`;
   requestAnimationFrame(() => b.style.transition = "");
   $("#podium").style.transform = `translate(-50%,-50%) scale(${schaal})`;
   maatCanvas();
@@ -1114,7 +1183,7 @@ function frame(nu){
     });
   }
   if (S.aan) tekenSlinger(t, dt, S);
-  if (data.donker && huidig !== RAADSELDAG) tekenHaard(document.querySelector(`[data-haard="${huidig}"] canvas`), t, dt);
+  if (data.donker && huidig !== RAADSELDAG && huidigSoort === "dag") tekenHaard(document.querySelector(`[data-haard="${huidig}"] canvas`), t, dt);
   requestAnimationFrame(frame);
 }
 // ==================================================================
