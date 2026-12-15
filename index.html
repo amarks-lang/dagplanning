@@ -401,7 +401,10 @@ if (!data || data.versie !== STANDAARD.versie){        // nieuwe weekplanning: d
     if (it.pauzeNa){ const x = data.dagen[i]?.items?.find(y => y.vak === it.vak); if (x) x.pauzeNa = true; } }));
 }
 data.pauzesGezet = true;
-let tekeningen = laadLokaal("kerstslinger") || {};
+// lokaal = tekeningen die alleen in deze browser staan; repoTek = tekeningen uit de GitHub-repo. De slinger toont beide.
+let lokaal = laadLokaal("kerstslinger") || {}, repoTek = {};
+let tekeningen = { ...lokaal };
+function mix(){ tekeningen = { ...repoTek, ...lokaal }; tekeningenGewijzigd(); }
 normaliseer();
 function laadLokaal(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }
 function normaliseer(){
@@ -423,7 +426,7 @@ function bewaarPlanning(direct){
   }, direct ? 0 : 500);
 }
 function bewaarTekeningenLokaal(){
-  try { localStorage.setItem("kerstslinger", JSON.stringify(tekeningen)); }
+  try { localStorage.setItem("kerstslinger", JSON.stringify(lokaal)); }
   catch(e){ alert("De browser-opslag is vol. Vul de Firebase-config in voor de hele klas."); }
 }
 // ------------------------------------------------------------------
@@ -473,8 +476,8 @@ async function repoWijzig(wijzig, bericht, extra){
     { pad: MANIFEST, base64: naarBase64(JSON.stringify(m, null, 1)) }], bericht);
   repoBijgewerkt = m.bijgewerkt;
   try { localStorage.setItem("kerstslinger-repo", JSON.stringify(m)); } catch(e){}
-  tekeningen = manifestNaarTekeningen(m, { ...vers, ...(extra || {}) });
-  tekeningenGewijzigd();
+  repoTek = manifestNaarTekeningen(m, { ...vers, ...(extra || {}) });
+  mix();
 }
 const vers = {};                         // net geüploade plaatjes (dataURL) tot GitHub Pages bijgewerkt is
 async function laadTekeningenUitRepo(){
@@ -484,7 +487,7 @@ async function laadTekeningenUitRepo(){
     const m = await r.json();
     if ((m.bijgewerkt || 0) < repoBijgewerkt) return;   // Pages loopt nog achter op onze eigen upload
     repoBijgewerkt = m.bijgewerkt || 0;
-    tekeningen = manifestNaarTekeningen(m, vers); tekeningenGewijzigd();
+    repoTek = manifestNaarTekeningen(m, vers); mix();
     repoModus = true;
   } catch(e){ /* geen Pages (bv. lokaal bestand): blijf bij wat er is */ }
 }
@@ -504,38 +507,40 @@ async function bewaarTekeningen(items){            // items: [{id, img(dataURL),
       return { nieuw };
     }, `Kerstslinger: ${items.length} ${items[0]?.soort === "sneeuw" ? "sneeuwvlok(ken)" : "tekening(en)"} toegevoegd`, extra);
   }
-  for (const it of items) tekeningen[it.id] = { img: it.img, naam: it.naam, soort: it.soort, t: Date.now() };
-  bewaarTekeningenLokaal(); tekeningenGewijzigd();
+  items.forEach((it, n) => lokaal[it.id] = { img: it.img, naam: it.naam, soort: it.soort, t: Date.now() + n });
+  bewaarTekeningenLokaal(); mix();
 }
 async function verwijderTekening(id){
+  if (lokaal[id]){ delete lokaal[id]; bewaarTekeningenLokaal(); return mix(); }
   if (fb) return fb.db.remove(fb.db.ref(fb.d, `${PAD_TEKENINGEN}/${id}`));
   if (magRepoSchrijven()) return repoWijzig(m => {
     const t = m.tekeningen.find(x => x.id === id); m.tekeningen = m.tekeningen.filter(x => x.id !== id);
     return { weg: t ? [t.bestand] : [] };
   }, "Kerstslinger: tekening weggehaald");
-  if (repoModus){ alert("Koppel eerst GitHub (🔑) om tekeningen uit de repo weg te halen."); return; }
-  delete tekeningen[id]; bewaarTekeningenLokaal(); tekeningenGewijzigd();
+  alert("Deze tekening staat in de GitHub-repo. Koppel eerst GitHub (🔑) om hem weg te halen.");
 }
 async function verwijderAlleTekeningen(){
+  lokaal = {}; bewaarTekeningenLokaal(); mix();
   if (fb) return fb.db.remove(fb.db.ref(fb.d, PAD_TEKENINGEN));
   if (magRepoSchrijven()) return repoWijzig(m => { const weg = m.tekeningen.map(x => x.bestand); m.tekeningen = []; return { weg }; },
     "Kerstslinger leeggemaakt");
-  if (repoModus){ alert("Koppel eerst GitHub (🔑) om de slinger in de repo leeg te maken."); return; }
-  tekeningen = {}; bewaarTekeningenLokaal(); tekeningenGewijzigd();
+  if (Object.keys(repoTek).length) alert("De tekeningen op dit apparaat zijn weg. De tekeningen in de GitHub-repo blijven staan: koppel eerst GitHub (🔑) om die weg te halen.");
 }
 function toonRepoStatus(){
   const el = $("#repoStatus"); if (!el) return;
   el.innerHTML = fb ? "Opslag: Firebase"
     : ghToken() ? `✅ Gekoppeld aan GitHub: tekeningen gaan naar <b>${REPO}</b>. Andere schermen zien ze na ± 1 minuut. <button class="knop licht" id="ontkoppel">ontkoppelen</button>
-        ${Object.keys(laadLokaal("kerstslinger") || {}).length ? `<br><button class="knop" id="naarRepo">⬆️ ${Object.keys(laadLokaal("kerstslinger")).length} tekening(en) van dit apparaat naar de repo</button>` : ""}`
+        ${Object.keys(lokaal).length ? `<br><button class="knop" id="naarRepo">⬆️ ${Object.keys(lokaal).length} tekening(en) van dit apparaat naar de repo</button>` : ""}`
     : `⚠️ Niet gekoppeld aan GitHub: nieuwe tekeningen blijven alleen in deze browser. <button class="knop" id="koppel">🔑 Koppelen</button>`;
   $("#koppel")?.addEventListener("click", koppelGitHub);
   $("#naarRepo")?.addEventListener("click", async () => {
-    const lokaal = laadLokaal("kerstslinger") || {};
     $("#naarRepo").disabled = true; $("#naarRepo").textContent = "Bezig…";
     try {
-      await bewaarTekeningen(Object.entries(lokaal).map(([id, it]) => ({ id: id.replace(/[^a-z0-9_]/gi, ""), img: it.img, naam: it.naam || "", soort: it.soort || "slinger" })));
-      localStorage.removeItem("kerstslinger"); toonRepoStatus();
+      const mee = Object.entries(lokaal).map(([id, it]) => ({ id: id.replace(/[^a-z0-9_]/gi, ""), img: it.img, naam: it.naam || "", soort: it.soort || "slinger" }));
+      lokaal = {}; bewaarTekeningenLokaal();
+      try { await bewaarTekeningen(mee); }
+      catch(e){ mee.forEach(it => lokaal[it.id] = { img: it.img, naam: it.naam, soort: it.soort, t: Date.now() }); bewaarTekeningenLokaal(); mix(); throw e; }
+      toonRepoStatus();
     } catch(e){ alert("Uploaden mislukt: " + e.message); $("#naarRepo").disabled = false; }
   });
   $("#ontkoppel")?.addEventListener("click", () => { if (confirm("Token uit deze browser verwijderen?")){ localStorage.removeItem("gh-token"); toonRepoStatus(); } });
@@ -1028,6 +1033,24 @@ function verwerk(bron, drempel, modus = "slinger"){
   for (let y = Math.round(h*0.25); y < h*0.75; y += 2) for (let x = Math.round(w*0.25); x < w*0.75; x += 2) if (weg[y*w + x]) inMidden++;
   const randWeg = over > totaal * 0.05 && inMidden < 20;
   if (randWeg) for (let k = 0; k < w*h; k++) if (weg[k]){ d[k*4+3] = 0; alfa[k] = 0; }
+
+  // 3b. 'Sticker': alleen het papier rondom de tekening wordt doorzichtig. Wit bínnen de lijnen
+  //     (gaatjes tussen de krijtstrepen) blijft papier, met een dun wit randje eromheen, als een uitgeknipte plaat.
+  const R2 = Math.max(2, Math.round(Math.max(w, h) / 450)), dik = new Uint8Array(w*h), tmp = new Uint8Array(w*h);
+  for (let y = 0; y < h; y++){ let som = 0; const r0 = y*w;              // horizontaal verdikken
+    for (let x = -R2; x < w; x++){ if (x + R2 < w) som += alfa[r0 + x + R2]; if (x - R2 - 1 >= 0) som -= alfa[r0 + x - R2 - 1]; if (x >= 0) tmp[r0 + x] = som > 0; } }
+  for (let x = 0; x < w; x++){ let som = 0;                              // verticaal verdikken
+    for (let y = -R2; y < h; y++){ if (y + R2 < h) som += tmp[(y + R2)*w + x]; if (y - R2 - 1 >= 0) som -= tmp[(y - R2 - 1)*w + x]; if (y >= 0) dik[y*w + x] = som > 0; } }
+  const buiten = new Uint8Array(w*h), st2 = [];
+  const duw2 = k => { if (!dik[k] && !buiten[k]){ buiten[k] = 1; st2.push(k); } };
+  for (let x = 0; x < w; x++){ duw2(x); duw2((h-1)*w + x); }
+  for (let y = 0; y < h; y++){ duw2(y*w); duw2(y*w + w-1); }
+  while (st2.length){ const k = st2.pop(), x = k % w;
+    if (x > 0) duw2(k-1); if (x < w-1) duw2(k+1); if (k >= w) duw2(k-w); if (k < w*(h-1)) duw2(k+w); }
+  for (let k = 0; k < w*h; k++){
+    if (buiten[k] || (randWeg && weg[k])) continue;
+    d[k*4+3] = 255; alfa[k] = 1;
+  }
   c.putImageData(im, 0, 0);
 
   // 4. Losse stukken zoeken (op een raster van 4x4, zodat streepjes en lijntjes samen één stuk vormen)
