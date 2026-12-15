@@ -162,6 +162,40 @@ textarea.bewtekst{width:100%;height:100%;border:2px solid #eadfce;border-radius:
 .raadseldag .nukaart .hierna{font-size:24px;margin-top:6px}
 .raadsel input{border:0;border-radius:12px;padding:10px 14px;font-size:26px;flex:1;color:var(--inkt)}
 
+/* ---------- DONKERE MODUS (alleen het podium; werkbalk en vensters blijven licht) ---------- */
+body.donker #podium{--creme:#1a120e;--inkt:#f6ead8;--zacht:#b59d88;--kaart:#2a1e17;color:var(--inkt);
+  background:radial-gradient(ellipse at 50% 0%, #2a1c15 0%, #1a120e 60%, #140e0b 100%)}
+body.donker .rij,body.donker .kaartje,body.donker .klok{box-shadow:0 6px 24px rgba(0,0,0,.35)}
+body.donker .deco,body.donker .deco2{opacity:.07}
+body.donker .balk{background:rgba(255,255,255,.1)}
+body.donker #dagen button{background:rgba(255,255,255,.08)}
+body.donker #dagen button.actief{background:var(--inkt);color:#1a120e}
+body.donker .pil{color:#2E1A10}
+body.donker .raadsel:not(.metplaat){background:#110b08}
+body.donker .raadsel.metplaat .plaat img{box-shadow:0 14px 50px rgba(0,0,0,.6),0 0 60px rgba(243,170,25,.12)}
+body.donker .oplossingkaart .uitleg{color:#2E1A10}
+body.donker .rij.bewrij input,body.donker textarea.bewtekst,body.donker .kopieer select,body.donker .raadsel input{background:#1f1611;border-color:#4a3a2e;color:var(--inkt)}
+body.donker .ik{background:#3a2c22;color:var(--inkt)}
+body.donker .ik:hover{background:#4a392c}
+body.donker .ik.aan{background:var(--dag);color:#fff}
+body.donker .nieuw{border-color:#4a3a2e}
+body.donker .rij.nu{box-shadow:0 0 0 1px var(--dag),0 10px 40px rgba(0,0,0,.5),0 0 40px color-mix(in srgb, var(--dag) 35%, transparent)}
+#maan{position:fixed;right:68px;bottom:14px;z-index:30;border:0;width:46px;height:46px;border-radius:50%;background:rgba(46,26,16,.08);cursor:pointer;font-size:20px;opacity:.5}
+#maan:hover{opacity:1}
+body.donker #maan,body.donker #potlood{background:rgba(255,255,255,.1)}
+body.bewerken #maan{display:none}
+
+/* open haard rechtsonder (niet op woensdag) */
+.haard{display:none;position:relative;min-height:0}
+body.donker .haard{display:block;flex:1 1 0;min-height:200px}
+body.donker .zij .notitie{flex:0 1 auto}
+.haard canvas{position:absolute;inset:0;width:100%;height:100%}
+.haardgloed{display:none;position:absolute;right:-200px;bottom:-200px;width:1300px;height:1100px;pointer-events:none;z-index:0;
+  background:radial-gradient(closest-side, rgba(255,140,40,.22), rgba(255,110,30,.08) 55%, transparent);animation:gloed 2.6s ease-in-out infinite alternate}
+body.donker .haardgloed{display:block}
+.dia > *:not(.haardgloed):not(.deco):not(.deco2):not(.strook){position:relative;z-index:1}
+@keyframes gloed{0%{opacity:.75;transform:scale(1)}35%{opacity:1}55%{opacity:.82;transform:scale(1.03)}100%{opacity:.95;transform:scale(.99)}}
+
 /* ---------- werkbalk + dialoog (buiten het podium, normale grootte) ---------- */
 #werkbalk{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:30;display:none;gap:8px;align-items:center;
   background:var(--inkt);color:#fff;padding:8px 10px 8px 18px;border-radius:999px;box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:14px;white-space:nowrap}
@@ -225,11 +259,13 @@ dialog::backdrop{background:rgba(46,26,16,.5)}
   <button id="wTekeningen">🎄 Tekeningen</button>
   <label><input type="checkbox" id="wSlinger"> slinger</label>
   <label><input type="checkbox" id="wSneeuw"> sneeuw</label>
+  <label><input type="checkbox" id="wDonker"> donker</label>
   <label>snelheid <input type="range" id="wSnelheid" min="0" max="60"></label>
   <button id="wVolledig">⛶</button>
   <button id="wKlaar" class="hoofd">Klaar</button>
 </div>
 <button id="potlood" title="Bewerken (E)">✏️</button>
+<button id="maan" title="Donker/licht (D)">🌙</button>
 <div id="login"></div>
 <input type="file" id="raadselBestand" accept="image/*" hidden>
 
@@ -563,6 +599,7 @@ function tekenAlles(){
   $("#baan").innerHTML = DAGNAMEN.map((_, i) => diaHTML(i)).join("");
   $("#dagen").innerHTML = KORT.map((k, i) => `<button data-dag="${i}" class="${i===huidig?"actief":""} ${i===vandaagIndex()?"vandaag":""}">${k}</button>`).join("");
   document.body.classList.toggle("slinger-aan", !!data.slinger.aan);
+  document.body.classList.toggle("donker", !!data.donker); $("#maan").textContent = data.donker ? "☀️" : "🌙";
   gaNaar(huidig, true);
   werkTijdBij(); toonVoortgang();
 }
@@ -626,6 +663,7 @@ function diaHTML(i){
     </div>` : "";
 
   return `<section class="dia ${i === RAADSELDAG ? "raadseldag" : ""}" style="--dag:${kleur}">
+    ${i !== RAADSELDAG ? `<div class="haardgloed"></div>` : ""}
     ${blad(kleur, "", "deco")}${blad(LINDE[(i+2)%5], "", "deco2")}
     <div class="kop">
       ${blad(kleur, KORT[i])}
@@ -638,6 +676,7 @@ function diaHTML(i){
       <div class="zij">
         <div class="kaartje nukaart" data-nukaart="${i}" style="display:none"></div>
         ${notitie}
+        ${i !== RAADSELDAG ? `<div class="haard" data-haard="${i}"><canvas></canvas></div>` : ""}
       </div>
     </div>
     ${raadsel ? `<div class="raadselkolom">${raadsel}</div>` : ""}
@@ -704,7 +743,7 @@ function zetBewerken(aan){
   document.body.classList.toggle("bewerken", aan);
   if (!aan) document.activeElement?.blur();
   tekenAlles();
-  $("#wSlinger").checked = data.slinger.aan; $("#wSneeuw").checked = data.slinger.sneeuw; $("#wSnelheid").value = data.slinger.snelheid;
+  $("#wSlinger").checked = data.slinger.aan; $("#wSneeuw").checked = data.slinger.sneeuw; $("#wSnelheid").value = data.slinger.snelheid; $("#wDonker").checked = !!data.donker;
 }
 $("#potlood").onclick = () => zetBewerken(true);
 $("#wKlaar").onclick = () => zetBewerken(false);
@@ -712,6 +751,9 @@ $("#wVolledig").onclick = volledig;
 function volledig(){ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); }
 $("#wSlinger").onchange = e => { data.slinger.aan = e.target.checked; document.body.classList.toggle("slinger-aan", data.slinger.aan); bewaarPlanning(); };
 $("#wSneeuw").onchange = e => { data.slinger.sneeuw = e.target.checked; bewaarPlanning(); };
+function zetDonker(aan){ data.donker = aan; document.body.classList.toggle("donker", aan); $("#maan").textContent = aan ? "☀️" : "🌙"; $("#wDonker").checked = aan; bewaarPlanning(); }
+$("#wDonker").onchange = e => zetDonker(e.target.checked);
+$("#maan").onclick = () => zetDonker(!data.donker);
 $("#wSnelheid").oninput = e => { data.slinger.snelheid = +e.target.value; bewaarPlanning(); };
 $("#wTekeningen").onclick = () => { toonRepoStatus(); $("#tekenDlg").showModal(); };
 $("#dlgSluit").onclick = () => $("#tekenDlg").close();
@@ -809,6 +851,7 @@ document.addEventListener("keydown", e => {
   else if (/^[1-5]$/.test(e.key)) gaNaar(+e.key - 1);
   else if (e.key.toLowerCase() === "e") zetBewerken(!bewerken);
   else if (e.key.toLowerCase() === "f") volledig();
+  else if (e.key.toLowerCase() === "d") zetDonker(!data.donker);
   else if (e.key.toLowerCase() === "t"){ toonRepoStatus(); $("#tekenDlg").showModal(); }
 });
 // vegen op het digibord
@@ -1055,7 +1098,7 @@ function frame(nu){
   const S = data.slinger;
   if (S.aan && S.sneeuw){
     const klaar = vlokPlaatjes.filter(im => im.complete && im.naturalWidth);
-    sctx.fillStyle = "rgba(150,180,210,.45)";
+    sctx.fillStyle = data.donker ? "rgba(235,240,255,.55)" : "rgba(150,180,210,.45)";
     vlokken.forEach((f, n) => {
       const getekend = klaar.length && n < 24;          // 30 getekende vlokken, de rest blijven stipjes
       const v = getekend ? f.v * 0.7 : f.v;
@@ -1071,7 +1114,136 @@ function frame(nu){
     });
   }
   if (S.aan) tekenSlinger(t, dt, S);
+  if (data.donker && huidig !== RAADSELDAG) tekenHaard(document.querySelector(`[data-haard="${huidig}"] canvas`), t, dt);
   requestAnimationFrame(frame);
+}
+// ==================================================================
+// OPEN HAARD — bakstenen schouw met kousen, houtblokken en vuur
+// ==================================================================
+const haardStaat = new WeakMap();
+function haardVorm(cw, ch){
+  const fw = Math.min(cw, ch * 1.2), fh = fw / 1.2, x0 = cw - fw, y0 = ch - fh;
+  return { fw, fh, x0, y0,
+    opening: { x: x0 + fw*0.24, y: y0 + fh*0.40, w: fw*0.52, h: fh*0.50 },   // stookruimte
+    vuurX: x0 + fw*0.5, vuurY: y0 + fh*0.80 };
+}
+function haardAchtergrond(cw, ch, r){
+  const cv = document.createElement("canvas"); cv.width = Math.round(cw*r); cv.height = Math.round(ch*r);
+  const c = cv.getContext("2d"); c.scale(r, r);
+  const { fw, fh, x0, y0, opening: o } = haardVorm(cw, ch), rnd = (() => { let z = 7; return () => (z = (z*16807) % 2147483647) / 2147483647; })();
+  // schouw van baksteen
+  const bx = x0 + fw*0.05, by = y0 + fh*0.16, bw = fw*0.90, bh = fh*0.78;
+  c.fillStyle = "#3b1c12"; c.fillRect(bx, by, bw, bh);
+  const rh = fh*0.055, steen = fw*0.13;
+  for (let rij = 0, y = by; y < by + bh; rij++, y += rh){
+    for (let x = bx - (rij % 2 ? steen/2 : 0); x < bx + bw; x += steen){
+      const xa = Math.max(bx, x) + 1.5, xb = Math.min(bx + bw, x + steen) - 1.5;
+      if (xb <= xa) continue;
+      const k = rnd(); c.fillStyle = k < .33 ? "#7c3420" : k < .66 ? "#8a3f27" : "#6c2c1a";
+      c.fillRect(xa, y + 1.5, xb - xa, Math.min(rh, by + bh - y) - 3);
+    }
+  }
+  // stookruimte (boog)
+  const boog = (c2) => { c2.beginPath(); c2.moveTo(o.x, o.y + o.h); c2.lineTo(o.x, o.y + o.w*0.28);
+    c2.quadraticCurveTo(o.x, o.y, o.x + o.w*0.28, o.y); c2.lineTo(o.x + o.w*0.72, o.y);
+    c2.quadraticCurveTo(o.x + o.w, o.y, o.x + o.w, o.y + o.w*0.28); c2.lineTo(o.x + o.w, o.y + o.h); c2.closePath(); };
+  c.save(); boog(c); c.lineWidth = fw*0.035; c.strokeStyle = "#4d3a30"; c.stroke();
+  const g = c.createLinearGradient(0, o.y, 0, o.y + o.h); g.addColorStop(0, "#050302"); g.addColorStop(1, "#1a0d07");
+  c.fillStyle = g; c.fill(); c.restore();
+  // haardplaat
+  c.fillStyle = "#4b403a"; c.fillRect(x0 + fw*0.02, y0 + fh*0.93, fw*0.96, fh*0.07);
+  c.fillStyle = "#5d514a"; c.fillRect(x0 + fw*0.02, y0 + fh*0.93, fw*0.96, fh*0.012);
+  // schoorsteenmantel (hout)
+  c.fillStyle = "#5a3318"; c.fillRect(x0, y0 + fh*0.10, fw, fh*0.07);
+  c.fillStyle = "#7a4a26"; c.fillRect(x0, y0 + fh*0.10, fw, fh*0.018);
+  c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(x0 + fw*0.02, y0 + fh*0.17, fw*0.96, fh*0.012);
+  // kerstgroen op de mantel
+  for (let i = 0; i < 18; i++){
+    const x = x0 + fw*(0.04 + i*0.054), y = y0 + fh*0.10;
+    c.fillStyle = i % 2 ? "#2f6b2a" : "#3f8a36"; c.beginPath(); c.ellipse(x, y, fw*0.04, fh*0.022, (i%3-1)*0.5, 0, 7); c.fill();
+  }
+  // kaarsjes
+  for (const fx of [0.12, 0.88]){ c.fillStyle = "#f3e7d0"; c.fillRect(x0 + fw*fx - fw*0.014, y0 + fh*0.02, fw*0.028, fh*0.08); }
+  // kousen in de Linde-kleuren
+  ["#9e3a16", "#6fa32e", "#d86313"].forEach((kl, n) => {
+    const sx = x0 + fw*(0.22 + n*0.25), sy = y0 + fh*0.17, sw = fw*0.075, sh = fh*0.2;
+    c.fillStyle = kl; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + sw, sy); c.lineTo(sx + sw, sy + sh*0.7);
+    c.quadraticCurveTo(sx + sw, sy + sh, sx + sw*0.2, sy + sh); c.lineTo(sx - sw*0.55, sy + sh);
+    c.quadraticCurveTo(sx - sw*0.8, sy + sh*0.72, sx, sy + sh*0.66); c.closePath(); c.fill();
+    c.fillStyle = "#f6ead8"; c.fillRect(sx - sw*0.08, sy, sw*1.16, sh*0.2);
+  });
+  return { cv, boog };
+}
+function tekenHaard(canvas, t, dt){
+  if (!canvas) return;
+  const cw = canvas.clientWidth, ch = canvas.clientHeight; if (cw < 40 || ch < 40) return;
+  let st = haardStaat.get(canvas);
+  const W2 = Math.round(cw*res), H2 = Math.round(ch*res);
+  if (!st || st.W2 !== W2 || st.H2 !== H2){
+    canvas.width = W2; canvas.height = H2;
+    st = { W2, H2, ...haardAchtergrond(cw, ch, res), deeltjes: [], vonken: [] }; haardStaat.set(canvas, st);
+  }
+  const c = canvas.getContext("2d"), v = haardVorm(cw, ch), o = v.opening;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W2, H2); c.drawImage(st.cv, 0, 0);
+  c.setTransform(res, 0, 0, res, 0, 0);
+  const flak = 0.85 + 0.15*Math.sin(t*9.1) * Math.sin(t*5.3 + 1) + 0.06*Math.sin(t*23);
+
+  // vuur binnen de stookruimte
+  c.save(); st.boog(c); c.clip();
+  // gloed achterin
+  let g = c.createRadialGradient(v.vuurX, v.vuurY, 4, v.vuurX, v.vuurY, o.w*0.75);
+  g.addColorStop(0, `rgba(255,150,50,${0.55*flak})`); g.addColorStop(1, "rgba(255,80,20,0)");
+  c.fillStyle = g; c.fillRect(o.x, o.y, o.w, o.h);
+  // vlammen: deeltjes met optellend licht
+  for (let k = 0, aantal = Math.max(1, Math.round(240 * dt)); k < aantal; k++) st.deeltjes.push({
+    x: v.vuurX + (Math.random() - .5) * o.w * 0.5, y: v.vuurY - o.h*0.02,
+    vx: (Math.random() - .5) * 18, vy: -(o.h*0.55 + Math.random()*o.h*0.5), r: o.w*(0.05 + Math.random()*0.05), l: 0, max: 0.55 + Math.random()*0.5 });
+  c.globalCompositeOperation = "lighter";
+  st.deeltjes = st.deeltjes.filter(p => (p.l += dt) < p.max);
+  for (const p of st.deeltjes){
+    const u = p.l / p.max;
+    p.x += (p.vx + Math.sin(t*6 + p.y*0.05) * 14 + (v.vuurX - p.x) * 1.6) * dt; p.y += p.vy * dt * (1 - u*0.3);
+    const rad = p.r * (1 - u*0.75);
+    const kleur = u < .25 ? [255, 236, 160] : u < .55 ? [255, 170, 50] : [235, 80, 25];
+    const gg = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+    gg.addColorStop(0, `rgba(${kleur},${0.55*(1-u)})`); gg.addColorStop(1, `rgba(${kleur},0)`);
+    c.fillStyle = gg; c.beginPath(); c.arc(p.x, p.y, rad, 0, 7); c.fill();
+  }
+  c.globalCompositeOperation = "source-over";
+  // houtblokken
+  const ly = v.vuurY + o.h*0.04;
+  [[-0.22, 0.12, -0.18], [0.02, 0.10, 0.16], [-0.1, 0.0, 0.0]].forEach(([dx, dy, rot], n2) => {
+    c.save(); c.translate(v.vuurX + dx*o.w + (n2 === 2 ? 0 : o.w*0.1), ly + dy*o.h*0.3 - (n2 === 2 ? o.h*0.06 : 0)); c.rotate(rot);
+    const lw = o.w*0.5, lh = o.h*0.11;
+    c.fillStyle = "#3d2414"; c.beginPath(); c.roundRect(-lw/2, -lh/2, lw, lh, lh/2); c.fill();
+    c.strokeStyle = `rgba(255,${120 + 60*flak},40,${0.5 + 0.4*flak})`; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-lw/2 + lh/2, -lh/2); c.lineTo(lw/2 - lh/2, -lh/2); c.stroke();
+    c.fillStyle = "#8a5a33"; c.beginPath(); c.ellipse(lw/2 - lh*0.15, 0, lh*0.3, lh/2, 0, 0, 7); c.fill();
+    c.strokeStyle = "#5e3a1f"; c.lineWidth = 1.5; c.beginPath(); c.ellipse(lw/2 - lh*0.15, 0, lh*0.15, lh*0.25, 0, 0, 7); c.stroke();
+    c.restore();
+  });
+  // gloeiende sintels op de bodem
+  c.globalCompositeOperation = "lighter";
+  g = c.createRadialGradient(v.vuurX, ly + o.h*0.08, 2, v.vuurX, ly + o.h*0.08, o.w*0.4);
+  g.addColorStop(0, `rgba(255,120,30,${0.6*flak})`); g.addColorStop(1, "rgba(255,60,10,0)");
+  c.fillStyle = g; c.fillRect(o.x, ly - o.h*0.1, o.w, o.h*0.3);
+  // vonkjes
+  if (Math.random() < dt * 6) st.vonken.push({ x: v.vuurX + (Math.random() - .5)*o.w*0.3, y: v.vuurY - o.h*0.2, vx: (Math.random() - .5)*30, vy: -(40 + Math.random()*60), l: 0, max: 1 + Math.random() });
+  st.vonken = st.vonken.filter(p => (p.l += dt) < p.max);
+  for (const p of st.vonken){ p.x += (p.vx + Math.sin(t*4 + p.max*9)*20)*dt; p.y += p.vy*dt;
+    c.fillStyle = `rgba(255,200,90,${1 - p.l/p.max})`; c.beginPath(); c.arc(p.x, p.y, 1.8, 0, 7); c.fill(); }
+  c.restore();
+  // licht van het vuur op de bakstenen en de haardplaat
+  c.save(); c.globalCompositeOperation = "lighter";
+  g = c.createRadialGradient(v.vuurX, v.vuurY, o.w*0.3, v.vuurX, v.vuurY, v.fw*0.75);
+  g.addColorStop(0, `rgba(255,120,40,${0.22*flak})`); g.addColorStop(1, "rgba(255,90,20,0)");
+  c.fillStyle = g; c.fillRect(v.x0, v.y0, v.fw, v.fh);
+  // kaarsvlammetjes
+  for (const fx of [0.12, 0.88]){
+    const x = v.x0 + v.fw*fx, y = v.y0 + v.fh*0.005, s = 1 + 0.15*Math.sin(t*11 + fx*20);
+    g = c.createRadialGradient(x, y, 0, x, y, v.fw*0.03*s); g.addColorStop(0, "rgba(255,230,150,.95)"); g.addColorStop(1, "rgba(255,150,40,0)");
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, v.fw*0.03*s, 0, 7); c.fill();
+  }
+  c.restore();
 }
 function tekenSlinger(t, dt, S){
   const touwY = 22, maxH = 165, stap = 250, doorhang = 26;
@@ -1082,7 +1254,7 @@ function tekenSlinger(t, dt, S){
   for (let k = Math.floor((verschuiving - stap) / stap); k*stap - verschuiving < PW + stap; k++)
     punten.push({ x: k*stap - verschuiving + stap/2, k, i: ((k % n) + n) % n });
 
-  ctx.strokeStyle = "#7a5a3a"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath();
+  ctx.strokeStyle = data.donker ? "#b48a5e" : "#7a5a3a"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath();
   punten.forEach((p, j) => j ? ctx.quadraticCurveTo((punten[j-1].x + p.x)/2, touwY + doorhang*2, p.x, touwY) : ctx.moveTo(p.x, touwY));
   ctx.stroke();
 
@@ -1104,7 +1276,8 @@ function tekenSlinger(t, dt, S){
     const iw = pl.img.naturalWidth, ih = pl.img.naturalHeight, s = Math.min(maxH / ih, (stap*0.86) / iw);
     const w = iw*s, h = ih*s, hoek = Math.sin(t*1.1 + pl.fase + p.k*0.4) * 0.06;
     ctx.save(); ctx.translate(p.x, touwY); ctx.rotate(hoek);
-    ctx.shadowColor = "rgba(46,26,16,.25)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 5;
+    if (data.donker){ ctx.shadowColor = "rgba(255,214,150,.45)"; ctx.shadowBlur = 22; ctx.shadowOffsetY = 0; }
+    else { ctx.shadowColor = "rgba(46,26,16,.25)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 5; }
     ctx.drawImage(pl.img, -w/2, 12, w, h); ctx.shadowColor = "transparent";
     ctx.fillStyle = "#c79a5b"; ctx.strokeStyle = "#8a6435"; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.roundRect(-5, -9, 10, 32, 3); ctx.fill(); ctx.stroke();
