@@ -1161,7 +1161,12 @@ $("#ophangen").onclick = async () => {
   catch(e){ alert("Opslaan mislukt: " + e.message); }
   $("#ophangen").disabled = false; $("#ophangen").textContent = "🎄 Hang in de slinger";
 };
-$("#allesWeg").onclick = () => { if (confirm("Alle tekeningen én sneeuwvlokken weghalen?")) verwijderAlleTekeningen(); };
+$("#allesWeg").onclick = async () => {
+  if (!confirm("Alle tekeningen én sneeuwvlokken weghalen?")) return;
+  $("#allesWeg").disabled = true; $("#allesWeg").textContent = "Bezig…";
+  try { await verwijderAlleTekeningen(); } catch(e){ alert("Leegmaken lukte niet: " + e.message); }
+  $("#allesWeg").disabled = false; $("#allesWeg").textContent = "Slinger leegmaken";
+};
 const soortKeuze = () => document.querySelector('input[name="soort"]:checked')?.value || "slinger";
 
 // ==================================================================
@@ -1180,7 +1185,12 @@ function tekeningenGewijzigd(){
   for (const [id, it] of items){
     const el = document.createElement("div"); el.className = "item";
     el.innerHTML = `<div class="plaatje"><img src="${it.img}"></div><div class="badge">${it.soort === "sneeuw" ? "❄️ sneeuwvlok" : (esc(it.naam) || "&nbsp;")}</div><div class="mini"><button>✕ weg</button></div>`;
-    el.querySelector("button").onclick = () => verwijderTekening(id);
+    const knop = el.querySelector("button");
+    knop.onclick = async () => {
+      knop.disabled = true; knop.textContent = "bezig…"; el.style.opacity = .4;
+      try { await verwijderTekening(id); }
+      catch(e){ alert("Weghalen lukte niet: " + e.message); knop.disabled = false; knop.textContent = "✕ weg"; el.style.opacity = 1; }
+    };
     g.appendChild(el);
   }
 }
